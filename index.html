@@ -1,0 +1,941 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>QTream - Streaming Music</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500;600&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0f;
+    --surface: #111118;
+    --card: #16161f;
+    --border: #2a2a3a;
+    --accent: #e8ff47;
+    --accent2: #7b5cff;
+    --accent3: #ff5c8a;
+    --text: #f0f0ff;
+    --muted: #6b6b8a;
+    --glow: rgba(232, 255, 71, 0.15);
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  html, body { height:100%; overflow:hidden; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* BACKGROUND */
+  .bg-fx {
+    position: fixed; inset:0; z-index:0; pointer-events:none;
+    background:
+      radial-gradient(ellipse 60% 40% at 20% 80%, rgba(123,92,255,0.12) 0%, transparent 60%),
+      radial-gradient(ellipse 50% 50% at 80% 20%, rgba(232,255,71,0.07) 0%, transparent 60%),
+      radial-gradient(ellipse 40% 40% at 50% 50%, rgba(255,92,138,0.05) 0%, transparent 70%);
+  }
+
+  /* HEADER */
+  header {
+    position: relative; z-index:10;
+    display: flex; align-items:center; justify-content:space-between;
+    padding: 16px 32px;
+    border-bottom: 1px solid var(--border);
+    background: rgba(10,10,15,0.9);
+    backdrop-filter: blur(20px);
+  }
+  .logo {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 28px;
+    letter-spacing: 4px;
+    color: var(--accent);
+    text-shadow: 0 0 30px rgba(232,255,71,0.5);
+  }
+  .logo span { color: var(--muted); font-size:12px; font-family:'Space Mono'; letter-spacing:2px; display:block; margin-top:-4px; }
+  .api-badge {
+    background: linear-gradient(135deg, var(--accent2), var(--accent3));
+    color: white;
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    padding: 4px 10px;
+    border-radius: 20px;
+    letter-spacing: 1px;
+  }
+
+  /* MAIN LAYOUT */
+  .app {
+    position: relative; z-index:5;
+    flex:1; display:flex;
+    overflow: hidden;
+  }
+
+  /* SIDEBAR */
+  .sidebar {
+    width: 320px;
+    min-width: 320px;
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .search-box {
+    padding: 20px;
+    border-bottom: 1px solid var(--border);
+  }
+  .search-label {
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    color: var(--muted);
+    letter-spacing: 2px;
+    margin-bottom: 10px;
+    display: block;
+  }
+  .search-row {
+    display: flex; gap: 8px;
+  }
+  .search-row input {
+    flex:1;
+    background: var(--card);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    padding: 10px 14px;
+    border-radius: 8px;
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+  .search-row input:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--glow);
+  }
+  .search-row input::placeholder { color: var(--muted); }
+  .btn-search {
+    background: var(--accent);
+    color: #000;
+    border: none;
+    padding: 10px 16px;
+    border-radius: 8px;
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    letter-spacing: 1px;
+    transition: all 0.2s;
+  }
+  .btn-search:hover { transform:scale(1.05); box-shadow: 0 0 20px rgba(232,255,71,0.4); }
+  .btn-search:active { transform: scale(0.97); }
+
+  /* PLAYLIST */
+  .playlist-header {
+    padding: 16px 20px 10px;
+    display: flex; align-items:center; justify-content:space-between;
+  }
+  .playlist-header span {
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    color: var(--muted);
+    letter-spacing: 2px;
+  }
+  .track-count {
+    background: var(--accent2);
+    color: white;
+    font-size: 10px;
+    font-family: 'Space Mono', monospace;
+    padding: 2px 8px;
+    border-radius: 10px;
+  }
+  .playlist {
+    flex:1;
+    overflow-y: auto;
+    padding: 0 12px 12px;
+  }
+  .playlist::-webkit-scrollbar { width:4px; }
+  .playlist::-webkit-scrollbar-track { background:transparent; }
+  .playlist::-webkit-scrollbar-thumb { background: var(--border); border-radius:4px; }
+
+  .track-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 10px;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: all 0.2s;
+    border: 1px solid transparent;
+    margin-bottom: 4px;
+    position: relative;
+  }
+  .track-item:hover { background: var(--card); border-color: var(--border); }
+  .track-item.active {
+    background: linear-gradient(135deg, rgba(232,255,71,0.1), rgba(123,92,255,0.1));
+    border-color: rgba(232,255,71,0.3);
+  }
+  .track-thumb {
+    width: 44px; height: 44px;
+    border-radius: 8px;
+    object-fit: cover;
+    flex-shrink: 0;
+    background: var(--border);
+  }
+  .track-info { flex:1; min-width:0; }
+  .track-title {
+    font-size: 13px;
+    font-weight: 500;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    color: var(--text);
+    margin-bottom: 2px;
+  }
+  .track-channel {
+    font-size: 11px;
+    color: var(--muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .track-num {
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+    min-width: 20px;
+    text-align: right;
+  }
+  .track-item.active .track-num {
+    color: var(--accent);
+  }
+  .playing-dot {
+    display:none;
+    width:6px; height:6px;
+    background: var(--accent);
+    border-radius:50%;
+    animation: pulse 1s ease-in-out infinite;
+  }
+  .track-item.active .playing-dot { display:block; }
+  .track-item.active .track-num { display:none; }
+  @keyframes pulse {
+    0%,100%{opacity:1;transform:scale(1)}
+    50%{opacity:0.4;transform:scale(0.7)}
+  }
+
+  /* EMPTY STATE */
+  .empty-state {
+    text-align: center;
+    padding: 40px 20px;
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 1.8;
+  }
+  .empty-icon {
+    font-size: 48px;
+    margin-bottom: 16px;
+    opacity: 0.3;
+    font-family: monospace;
+    color: var(--accent);
+    font-family: 'Bebas Neue';
+    letter-spacing:4px;
+    font-size:32px;
+  }
+
+  /* MAIN CONTENT */
+  .main {
+    flex:1;
+    display:flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  /* VIDEO AREA */
+  .video-area {
+    flex:1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    overflow: hidden;
+    position: relative;
+  }
+  .video-wrapper {
+    width: 100%;
+    max-width: 680px;
+    position: relative;
+  }
+  .video-container {
+    width: 100%;
+    aspect-ratio: 16/9;
+    background: #000;
+    border-radius: 16px;
+    overflow: hidden;
+    border: 1px solid var(--border);
+    box-shadow: 0 0 80px rgba(0,0,0,0.8), 0 0 40px rgba(123,92,255,0.1);
+    position: relative;
+  }
+  #youtube-player {
+    width:100%;
+    height:100%;
+    border:none;
+    display:block;
+  }
+  .video-overlay {
+    position:absolute;
+    inset:0;
+    border-radius:16px;
+    pointer-events:none;
+    box-shadow: inset 0 0 60px rgba(0,0,0,0.3);
+  }
+
+  /* NOW PLAYING INFO */
+  .now-playing {
+    text-align: center;
+    margin-top: 20px;
+    padding: 0 16px;
+  }
+  .np-status {
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    color: var(--accent);
+    letter-spacing: 3px;
+    margin-bottom: 8px;
+    opacity: 0.8;
+  }
+  .np-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 28px;
+    letter-spacing: 2px;
+    color: var(--text);
+    line-height: 1.1;
+    max-width: 600px;
+    margin: 0 auto 4px;
+  }
+  .np-channel {
+    font-size: 13px;
+    color: var(--muted);
+    font-weight: 300;
+  }
+
+  /* IDLE STATE */
+  .idle-state {
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    text-align:center;
+    gap:16px;
+    padding: 40px;
+  }
+  .idle-visual {
+    width: 120px; height: 120px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, rgba(123,92,255,0.2), rgba(255,92,138,0.2));
+    border: 1px solid var(--border);
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    position:relative;
+    animation: spin-slow 8s linear infinite;
+  }
+  @keyframes spin-slow { to { transform: rotate(360deg); } }
+  .idle-visual::before {
+    content:'';
+    position:absolute;
+    width:40px; height:40px;
+    background: var(--accent2);
+    border-radius:50%;
+    animation: spin-slow 8s linear infinite reverse;
+  }
+  .idle-visual::after {
+    content:'';
+    position:absolute;
+    width:16px; height:16px;
+    background: var(--bg);
+    border-radius:50%;
+    z-index:1;
+  }
+  .idle-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 36px;
+    letter-spacing: 4px;
+    color: var(--muted);
+  }
+  .idle-sub { font-size: 13px; color: var(--muted); max-width:300px; line-height:1.6; }
+
+  /* CONTROLS */
+  .controls-bar {
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    padding: 16px 32px 20px;
+  }
+  .progress-row {
+    display:flex;
+    align-items:center;
+    gap:12px;
+    margin-bottom: 16px;
+  }
+  .time-label {
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+    min-width: 38px;
+    text-align:center;
+  }
+  .progress-track {
+    flex:1;
+    height:4px;
+    background: var(--border);
+    border-radius:4px;
+    cursor:pointer;
+    position:relative;
+    overflow:hidden;
+  }
+  .progress-fill {
+    height:100%;
+    background: linear-gradient(90deg, var(--accent2), var(--accent));
+    border-radius:4px;
+    width:0%;
+    transition: width 0.5s linear;
+  }
+  .progress-track:hover .progress-fill::after {
+    content:'';
+    position:absolute;
+    right:-4px; top:50%;
+    transform:translateY(-50%);
+    width:10px; height:10px;
+    background:white;
+    border-radius:50%;
+    box-shadow: 0 0 6px rgba(255,255,255,0.5);
+  }
+
+  .controls-main {
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+  }
+  .controls-left {
+    display:flex;
+    align-items:center;
+    gap:16px;
+    flex:1;
+  }
+  .controls-center {
+    display:flex;
+    align-items:center;
+    gap:12px;
+  }
+  .controls-right {
+    display:flex;
+    align-items:center;
+    gap:12px;
+    flex:1;
+    justify-content:flex-end;
+  }
+
+  .ctrl-btn {
+    background:none;
+    border:none;
+    color: var(--muted);
+    cursor:pointer;
+    width:36px; height:36px;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    border-radius:8px;
+    transition:all 0.2s;
+    font-size:16px;
+  }
+  .ctrl-btn:hover { color:var(--text); background:var(--card); }
+  .ctrl-btn.active { color: var(--accent); }
+
+  .btn-play-main {
+    width: 52px; height: 52px;
+    background: var(--accent);
+    color: #000;
+    border: none;
+    border-radius: 50%;
+    font-size: 20px;
+    cursor: pointer;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    transition: all 0.2s;
+    box-shadow: 0 0 20px rgba(232,255,71,0.3);
+  }
+  .btn-play-main:hover { transform:scale(1.08); box-shadow: 0 0 30px rgba(232,255,71,0.5); }
+  .btn-play-main:active { transform:scale(0.95); }
+
+  .volume-row {
+    display:flex;
+    align-items:center;
+    gap:8px;
+  }
+  .volume-slider {
+    -webkit-appearance:none;
+    width: 80px; height:4px;
+    background: var(--border);
+    border-radius:4px;
+    outline:none;
+    cursor:pointer;
+  }
+  .volume-slider::-webkit-slider-thumb {
+    -webkit-appearance:none;
+    width:12px; height:12px;
+    border-radius:50%;
+    background: var(--text);
+    cursor:pointer;
+    transition: all 0.2s;
+  }
+  .volume-slider::-webkit-slider-thumb:hover {
+    background: var(--accent);
+    box-shadow: 0 0 8px rgba(232,255,71,0.5);
+  }
+
+  /* LOADING */
+  .loading-overlay {
+    display:none;
+    position:absolute;
+    inset:0;
+    background:rgba(10,10,15,0.8);
+    align-items:center;
+    justify-content:center;
+    border-radius:16px;
+    z-index:10;
+  }
+  .loading-overlay.active { display:flex; }
+  .loader {
+    width:40px; height:40px;
+    border: 3px solid var(--border);
+    border-top-color: var(--accent);
+    border-radius:50%;
+    animation: spin 0.8s linear infinite;
+  }
+  @keyframes spin { to{transform:rotate(360deg)} }
+
+  /* TOAST */
+  .toast {
+    position:fixed;
+    bottom:100px; right:24px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 10px 16px;
+    border-radius:10px;
+    font-size:13px;
+    z-index:100;
+    transform: translateY(20px);
+    opacity:0;
+    transition: all 0.3s;
+    pointer-events:none;
+    border-left: 3px solid var(--accent);
+  }
+  .toast.show { transform:translateY(0); opacity:1; }
+
+  /* SVG ICONS */
+  svg { display:block; }
+
+  /* SCROLLBAR */
+  .playlist::-webkit-scrollbar { width:3px; }
+  .playlist::-webkit-scrollbar-thumb { background: var(--border); }
+
+  @media (max-width: 768px) {
+    .sidebar { width:260px; min-width:260px; }
+    .controls-bar { padding: 12px 16px 16px; }
+    .volume-row { display:none; }
+  }
+</style>
+</head>
+<body>
+
+<div class="bg-fx"></div>
+
+<header>
+  <div class="logo">
+    QTREAM
+    <span>YOUTUBE MUSIC PLAYER</span>
+  </div>
+  <div class="api-badge">YT IFrame API</div>
+</header>
+
+<div class="app">
+  <!-- SIDEBAR -->
+  <div class="sidebar">
+    <div class="search-box">
+      <span class="search-label">// CARI MUSIK</span>
+      <div class="search-row">
+        <input type="text" id="search-input" placeholder="Nama lagu atau artis..." />
+        <button class="btn-search" onclick="searchMusic()">CARI</button>
+      </div>
+    </div>
+    <div class="playlist-header">
+      <span>// PLAYLIST</span>
+      <span class="track-count" id="track-count">0</span>
+    </div>
+    <div class="playlist" id="playlist">
+      <div class="empty-state">
+        <div class="empty-icon">STREAMIFY</div>
+        <p>Cari lagu favoritmu<br>dan mulai streaming</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- MAIN -->
+  <div class="main">
+    <div class="video-area" id="video-area">
+      <div id="idle-view" class="idle-state">
+        <div class="idle-visual"></div>
+        <div class="idle-title">SIAP MEMUTAR</div>
+        <div class="idle-sub">Cari musik di sidebar kiri, lalu pilih lagu untuk mulai streaming</div>
+      </div>
+      <div id="player-view" style="display:none; width:100%; max-width:680px;">
+        <div class="video-container">
+          <div id="youtube-player-container">
+            <div id="player"></div>
+          </div>
+          <div class="video-overlay"></div>
+          <div class="loading-overlay" id="loading">
+            <div class="loader"></div>
+          </div>
+        </div>
+        <div class="now-playing" id="now-playing">
+          <div class="np-status">NOW PLAYING</div>
+          <div class="np-title" id="np-title">-</div>
+          <div class="np-channel" id="np-channel">-</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- CONTROLS -->
+    <div class="controls-bar">
+      <div class="progress-row">
+        <span class="time-label" id="time-cur">0:00</span>
+        <div class="progress-track" id="progress-track" onclick="seekTo(event)">
+          <div class="progress-fill" id="progress-fill"></div>
+        </div>
+        <span class="time-label" id="time-dur">0:00</span>
+      </div>
+      <div class="controls-main">
+        <div class="controls-left">
+          <button class="ctrl-btn" id="btn-shuffle" onclick="toggleShuffle()" title="Acak">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="4" y1="4" x2="9" y2="9"/></svg>
+          </button>
+          <button class="ctrl-btn" id="btn-repeat" onclick="toggleRepeat()" title="Ulang">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
+          </button>
+        </div>
+        <div class="controls-center">
+          <button class="ctrl-btn" onclick="prevTrack()" title="Sebelumnya">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><polygon points="19 20 9 12 19 4 19 20"/><line x1="5" y1="19" x2="5" y2="5" stroke="currentColor" stroke-width="2"/></svg>
+          </button>
+          <button class="btn-play-main" id="btn-play" onclick="togglePlay()">
+            <svg id="icon-play" width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+            <svg id="icon-pause" style="display:none" width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>
+          </button>
+          <button class="ctrl-btn" onclick="nextTrack()" title="Berikutnya">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 4 15 12 5 20 5 4"/><line x1="19" y1="5" x2="19" y2="19" stroke="currentColor" stroke-width="2"/></svg>
+          </button>
+        </div>
+        <div class="controls-right">
+          <div class="volume-row">
+            <button class="ctrl-btn" onclick="toggleMute()" id="btn-mute">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+            </button>
+            <input type="range" class="volume-slider" id="volume" min="0" max="100" value="80" oninput="setVolume(this.value)" />
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<!-- YouTube IFrame API -->
+<script src="https://www.youtube.com/iframe_api"></script>
+<script>
+// ============================================================
+// STATE
+// ============================================================
+let ytPlayer = null;
+let isPlayerReady = false;
+let currentTrack = -1;
+let playlist = [];
+let isPlaying = false;
+let isShuffle = false;
+let isRepeat = false;
+let isMuted = false;
+let progressInterval = null;
+const API_KEY = 'AIzaSyCYz7IpLUnJn62VRkY4TMlHQqKRpe_Ouok';
+
+// ============================================================
+// YOUTUBE API INIT
+// ============================================================
+function onYouTubeIframeAPIReady() {
+  ytPlayer = new YT.Player('player', {
+    height: '100%',
+    width: '100%',
+    playerVars: {
+      autoplay: 0,
+      controls: 0,
+      modestbranding: 1,
+      rel: 0,
+      showinfo: 0,
+      iv_load_policy: 3,
+      fs: 0,
+    },
+    events: {
+      onReady: () => { isPlayerReady = true; setVolume(80); },
+      onStateChange: onPlayerStateChange,
+      onError: onPlayerError,
+    }
+  });
+}
+
+function onPlayerStateChange(e) {
+  const S = YT.PlayerState;
+  if (e.data === S.PLAYING) {
+    setPlaying(true);
+    hideLoading();
+    startProgress();
+  } else if (e.data === S.PAUSED) {
+    setPlaying(false);
+    stopProgress();
+  } else if (e.data === S.ENDED) {
+    setPlaying(false);
+    stopProgress();
+    if (isRepeat) playTrack(currentTrack);
+    else nextTrack();
+  } else if (e.data === S.BUFFERING) {
+    showLoading();
+  }
+}
+
+function onPlayerError(e) {
+  hideLoading();
+  showToast('Lagu tidak dapat diputar. Mencoba berikutnya...');
+  setTimeout(() => nextTrack(), 1500);
+}
+
+// ============================================================
+// SEARCH
+// ============================================================
+async function searchMusic() {
+  const q = document.getElementById('search-input').value.trim();
+  if (!q) return showToast('Masukkan nama lagu!');
+  showToast('Mencari: ' + q);
+  
+  const url = `https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&videoCategoryId=10&maxResults=20&q=${encodeURIComponent(q + ' official music')}&key=${API_KEY}`;
+
+  try {
+    const res = await fetch(url);
+    if (!res.ok) {
+      // Fallback demo data jika API key tidak valid
+      loadDemoPlaylist(q);
+      return;
+    }
+    const data = await res.json();
+    if (!data.items || data.items.length === 0) { showToast('Tidak ada hasil.'); return; }
+    
+    playlist = data.items.map(item => ({
+      id: item.id.videoId,
+      title: item.snippet.title,
+      channel: item.snippet.channelTitle,
+      thumb: item.snippet.thumbnails.default.url,
+    }));
+    renderPlaylist();
+  } catch(err) {
+    loadDemoPlaylist(q);
+  }
+}
+
+function loadDemoPlaylist(q) {
+  const demos = [
+    { id: 'dQw4w9WgXcQ', title: 'Rick Astley - Never Gonna Give You Up', channel: 'Rick Astley', thumb: 'https://i.ytimg.com/vi/dQw4w9WgXcQ/default.jpg' },
+    { id: 'kXYiU_JCYtU', title: 'Linkin Park - Numb', channel: 'Linkin Park', thumb: 'https://i.ytimg.com/vi/kXYiU_JCYtU/default.jpg' },
+    { id: 'fJ9rUzIMcZQ', title: 'Queen - Bohemian Rhapsody', channel: 'Queen Official', thumb: 'https://i.ytimg.com/vi/fJ9rUzIMcZQ/default.jpg' },
+    { id: '1w7OgIMMRc4', title: 'Guns N Roses - Sweet Child O Mine', channel: 'Guns N Roses', thumb: 'https://i.ytimg.com/vi/1w7OgIMMRc4/default.jpg' },
+    { id: 'CdqoNKCCt7A', title: 'Adele - Someone Like You', channel: 'Adele', thumb: 'https://i.ytimg.com/vi/CdqoNKCCt7A/default.jpg' },
+  ];
+  playlist = demos;
+  renderPlaylist();
+  showToast('Demo: Gunakan API Key valid untuk hasil nyata');
+}
+
+function renderPlaylist() {
+  const el = document.getElementById('playlist');
+  document.getElementById('track-count').textContent = playlist.length;
+  if (playlist.length === 0) {
+    el.innerHTML = '<div class="empty-state"><div class="empty-icon">STREAMIFY</div><p>Tidak ada hasil ditemukan</p></div>';
+    return;
+  }
+  el.innerHTML = playlist.map((t, i) => `
+    <div class="track-item ${i === currentTrack ? 'active' : ''}" onclick="playTrack(${i})" id="track-${i}">
+      <img class="track-thumb" src="${t.thumb}" alt="" onerror="this.style.background='#2a2a3a'" />
+      <div class="track-info">
+        <div class="track-title">${escHtml(t.title)}</div>
+        <div class="track-channel">${escHtml(t.channel)}</div>
+      </div>
+      <div class="track-num">${i + 1}</div>
+      <div class="playing-dot"></div>
+    </div>
+  `).join('');
+}
+
+function escHtml(str) {
+  return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+// ============================================================
+// PLAYBACK
+// ============================================================
+function playTrack(index) {
+  if (!isPlayerReady || index < 0 || index >= playlist.length) return;
+  currentTrack = index;
+  const t = playlist[index];
+  
+  showLoading();
+  document.getElementById('idle-view').style.display = 'none';
+  document.getElementById('player-view').style.display = 'block';
+  
+  ytPlayer.loadVideoById(t.id);
+  
+  document.getElementById('np-title').textContent = t.title;
+  document.getElementById('np-channel').textContent = t.channel;
+  
+  renderPlaylist();
+  scrollToActive();
+}
+
+function togglePlay() {
+  if (!isPlayerReady || currentTrack < 0) {
+    if (playlist.length > 0) playTrack(0);
+    return;
+  }
+  const s = ytPlayer.getPlayerState();
+  if (s === YT.PlayerState.PLAYING) ytPlayer.pauseVideo();
+  else ytPlayer.playVideo();
+}
+
+function prevTrack() {
+  if (playlist.length === 0) return;
+  const i = isShuffle ? randTrack() : (currentTrack - 1 + playlist.length) % playlist.length;
+  playTrack(i);
+}
+
+function nextTrack() {
+  if (playlist.length === 0) return;
+  const i = isShuffle ? randTrack() : (currentTrack + 1) % playlist.length;
+  playTrack(i);
+}
+
+function randTrack() {
+  let n; do { n = Math.floor(Math.random() * playlist.length); } while (n === currentTrack && playlist.length > 1);
+  return n;
+}
+
+function toggleShuffle() {
+  isShuffle = !isShuffle;
+  document.getElementById('btn-shuffle').classList.toggle('active', isShuffle);
+  showToast(isShuffle ? 'Acak: ON' : 'Acak: OFF');
+}
+
+function toggleRepeat() {
+  isRepeat = !isRepeat;
+  document.getElementById('btn-repeat').classList.toggle('active', isRepeat);
+  showToast(isRepeat ? 'Ulang: ON' : 'Ulang: OFF');
+}
+
+function setPlaying(state) {
+  isPlaying = state;
+  document.getElementById('icon-play').style.display = state ? 'none' : 'block';
+  document.getElementById('icon-pause').style.display = state ? 'block' : 'none';
+}
+
+// ============================================================
+// PROGRESS
+// ============================================================
+function startProgress() {
+  stopProgress();
+  progressInterval = setInterval(updateProgress, 1000);
+}
+
+function stopProgress() {
+  if (progressInterval) { clearInterval(progressInterval); progressInterval = null; }
+}
+
+function updateProgress() {
+  if (!isPlayerReady || !ytPlayer.getDuration) return;
+  const cur = ytPlayer.getCurrentTime() || 0;
+  const dur = ytPlayer.getDuration() || 0;
+  if (dur > 0) {
+    document.getElementById('progress-fill').style.width = (cur/dur*100) + '%';
+    document.getElementById('time-cur').textContent = fmtTime(cur);
+    document.getElementById('time-dur').textContent = fmtTime(dur);
+  }
+}
+
+function seekTo(e) {
+  if (!isPlayerReady || !ytPlayer.getDuration) return;
+  const rect = document.getElementById('progress-track').getBoundingClientRect();
+  const pct = (e.clientX - rect.left) / rect.width;
+  const dur = ytPlayer.getDuration() || 0;
+  ytPlayer.seekTo(pct * dur, true);
+}
+
+function fmtTime(s) {
+  s = Math.floor(s);
+  const m = Math.floor(s/60); s = s%60;
+  return m + ':' + String(s).padStart(2,'0');
+}
+
+// ============================================================
+// VOLUME
+// ============================================================
+function setVolume(v) {
+  if (isPlayerReady) ytPlayer.setVolume(Number(v));
+  document.getElementById('volume').value = v;
+}
+
+function toggleMute() {
+  if (!isPlayerReady) return;
+  isMuted = !isMuted;
+  isMuted ? ytPlayer.mute() : ytPlayer.unMute();
+  document.getElementById('btn-mute').style.color = isMuted ? 'var(--accent3)' : '';
+}
+
+// ============================================================
+// UI HELPERS
+// ============================================================
+function showLoading() { document.getElementById('loading').classList.add('active'); }
+function hideLoading() { document.getElementById('loading').classList.remove('active'); }
+
+function scrollToActive() {
+  const el = document.getElementById('track-' + currentTrack);
+  if (el) el.scrollIntoView({ behavior:'smooth', block:'nearest' });
+}
+
+let toastTimer = null;
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  if (toastTimer) clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+// Enter key search
+document.getElementById('search-input').addEventListener('keydown', e => {
+  if (e.key === 'Enter') searchMusic();
+});
+
+// Initial demo
+window.addEventListener('load', () => {
+  setTimeout(() => {
+    document.getElementById('search-input').value = 'top hits 2024';
+    showToast('Selamat datang di STREAMIFY!');
+  }, 500);
+});
+</script>
+</body>
+</html>
