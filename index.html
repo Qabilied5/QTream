@@ -3,861 +3,771 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>QTream - Music Streaming</title>
-<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@200;300;400;500;600;700;900&family=JetBrains+Mono:wght@300;400;600&display=swap" rel="stylesheet">
+<title>QTream - Music Player</title>
 <style>
 :root {
-  --bg-deep:   #03030a;
-  --bg-mid:    #07071a;
-  --glass-bg:  rgba(255,255,255,0.04);
-  --glass-bg2: rgba(255,255,255,0.07);
+  --bg: #080810;
+  --orb1: rgba(99,68,255,0.22);
+  --orb2: rgba(236,64,162,0.16);
+  --orb3: rgba(0,200,255,0.12);
+  --glass: rgba(255,255,255,0.04);
   --glass-border: rgba(255,255,255,0.09);
-  --glass-border-hi: rgba(255,255,255,0.18);
-  --accent:    #a78bfa;
-  --accent2:   #38bdf8;
-  --accent3:   #f472b6;
-  --accent-glow: rgba(167,139,250,0.35);
-  --text:      #f1f0ff;
-  --text-dim:  rgba(241,240,255,0.55);
-  --text-faint:rgba(241,240,255,0.25);
-  --success:   #4ade80;
-  --danger:    #f87171;
-  --orb1: rgba(139,92,246,0.22);
-  --orb2: rgba(56,189,248,0.13);
-  --orb3: rgba(244,114,182,0.10);
+  --glass-hover: rgba(255,255,255,0.07);
+  --surface: rgba(255,255,255,0.06);
+  --accent: #a78bfa;
+  --accent2: #ec64a2;
+  --accent3: #38bdf8;
+  --text: #f1f0ff;
+  --muted: #6b6a88;
+  --muted2: #4a4968;
+  --green: #4ade80;
+  --red: #f87171;
+  --glow-a: rgba(167,139,250,0.35);
+  --glow-b: rgba(236,100,162,0.25);
 }
-
 *, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
 html, body { height:100%; overflow:hidden; }
 
 body {
-  background: var(--bg-deep);
+  background: var(--bg);
   color: var(--text);
-  font-family: 'Outfit', sans-serif;
+  font-family: -apple-system, 'Segoe UI', system-ui, sans-serif;
   display: flex;
   flex-direction: column;
-  height: 100vh;
+  min-height: 100vh;
+  position: relative;
 }
 
-/* ── AMBIENT BACKGROUND ─────────────────── */
-.ambient {
-  position:fixed; inset:0; z-index:0; pointer-events:none;
-  overflow:hidden;
+/* ─── ANIMATED BACKGROUND ─── */
+.bg-scene {
+  position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none;
 }
 .orb {
-  position:absolute;
-  border-radius:50%;
-  filter: blur(90px);
-  animation: drift 14s ease-in-out infinite alternate;
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(80px);
+  animation: drift 12s ease-in-out infinite;
 }
-.orb1 { width:560px; height:560px; background:var(--orb1); top:-120px; left:-80px; animation-delay:0s; }
-.orb2 { width:440px; height:440px; background:var(--orb2); bottom:-100px; right:-60px; animation-delay:-5s; }
-.orb3 { width:320px; height:320px; background:var(--orb3); top:40%; left:45%; animation-delay:-9s; }
+.orb-1 {
+  width: 600px; height: 600px;
+  background: var(--orb1);
+  top: -200px; left: -200px;
+  animation-duration: 14s;
+}
+.orb-2 {
+  width: 500px; height: 500px;
+  background: var(--orb2);
+  bottom: -150px; right: -100px;
+  animation-duration: 18s; animation-delay: -6s;
+}
+.orb-3 {
+  width: 400px; height: 400px;
+  background: var(--orb3);
+  top: 30%; left: 40%;
+  animation-duration: 22s; animation-delay: -10s;
+}
 @keyframes drift {
-  from { transform: translate(0,0) scale(1); }
-  to   { transform: translate(40px,30px) scale(1.08); }
+  0%, 100% { transform: translate(0,0) scale(1); }
+  25% { transform: translate(40px,-30px) scale(1.05); }
+  50% { transform: translate(-20px,50px) scale(0.95); }
+  75% { transform: translate(60px,20px) scale(1.02); }
+}
+.grid-overlay {
+  position: absolute; inset: 0;
+  background-image: linear-gradient(rgba(255,255,255,0.025) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255,255,255,0.025) 1px, transparent 1px);
+  background-size: 48px 48px;
 }
 
-/* grid overlay */
-.ambient::after {
-  content:'';
-  position:absolute; inset:0;
-  background-image:
-    linear-gradient(rgba(255,255,255,0.018) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(255,255,255,0.018) 1px, transparent 1px);
-  background-size: 40px 40px;
+/* ─── HEADER ─── */
+header {
+  position: relative; z-index: 20;
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 14px 28px;
+  background: rgba(8,8,16,0.7);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  border-bottom: 1px solid var(--glass-border);
 }
-
-/* ── MODALS / OVERLAY ────────────────────── */
-.modal-backdrop {
-  position:fixed; inset:0; z-index:200;
-  background: rgba(3,3,10,0.75);
-  backdrop-filter: blur(16px);
-  display:flex; align-items:center; justify-content:center;
-  opacity:1; transition: opacity 0.3s;
-}
-.modal-backdrop.hidden { opacity:0; pointer-events:none; }
-
-.modal-card {
-  position:relative;
-  background: rgba(15,12,40,0.85);
-  border: 1px solid var(--glass-border-hi);
-  border-radius: 24px;
-  padding: 40px;
-  width: 420px;
-  max-width: 90vw;
-  box-shadow: 0 32px 80px rgba(0,0,0,0.6), 0 0 0 1px rgba(255,255,255,0.04) inset;
-  backdrop-filter: blur(40px);
-  animation: modal-in 0.35s cubic-bezier(.16,1,.3,1);
-}
-@keyframes modal-in {
-  from { opacity:0; transform:translateY(24px) scale(0.96); }
-  to   { opacity:1; transform:translateY(0) scale(1); }
-}
-.modal-logo {
-  font-size: 32px;
-  font-weight: 900;
-  letter-spacing: -1px;
+.logo-wrap { display: flex; align-items: baseline; gap: 10px; }
+.logo-text {
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: 5px;
   background: linear-gradient(135deg, var(--accent), var(--accent2));
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;
-  margin-bottom: 6px;
-}
-.modal-sub {
-  font-family: 'JetBrains Mono', monospace;
-  font-size: 11px;
-  color: var(--text-faint);
-  letter-spacing: 2px;
-  margin-bottom: 32px;
   text-transform: uppercase;
 }
-.modal-label {
+.logo-sub {
+  font-size: 10px;
+  letter-spacing: 2px;
+  color: var(--muted);
+  font-weight: 500;
+  text-transform: uppercase;
+}
+.header-right { display: flex; align-items: center; gap: 10px; }
+.api-btn {
+  display: flex; align-items: center; gap: 7px;
+  background: var(--glass);
+  border: 1px solid var(--glass-border);
+  color: var(--text);
+  padding: 7px 14px;
+  border-radius: 10px;
   font-size: 12px;
+  font-family: 'Courier New', Courier, monospace;
+  cursor: pointer;
+  letter-spacing: 1px;
+  transition: all 0.2s;
+  backdrop-filter: blur(10px);
+}
+.api-btn:hover {
+  background: var(--glass-hover);
+  border-color: var(--accent);
+  box-shadow: 0 0 14px var(--glow-a);
+}
+.status-dot {
+  width: 7px; height: 7px;
+  border-radius: 50%;
+  background: var(--muted2);
+  transition: all 0.4s;
+  flex-shrink: 0;
+}
+.status-dot.active { background: var(--green); box-shadow: 0 0 8px var(--green); }
+
+/* ─── LAYOUT ─── */
+.app {
+  position: relative; z-index: 5;
+  flex: 1; display: flex; overflow: hidden;
+}
+
+/* ─── SIDEBAR ─── */
+.sidebar {
+  width: 310px; min-width: 310px;
+  display: flex; flex-direction: column; overflow: hidden;
+  background: rgba(8,8,16,0.5);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border-right: 1px solid var(--glass-border);
+}
+.search-section {
+  padding: 18px 16px 14px;
+  border-bottom: 1px solid var(--glass-border);
+}
+.section-label {
+  font-size: 9px;
+  letter-spacing: 3px;
+  color: var(--muted);
+  text-transform: uppercase;
   font-weight: 600;
-  color: var(--text-dim);
-  letter-spacing: 0.5px;
-  margin-bottom: 8px;
-  display: flex; align-items:center; gap:6px;
+  margin-bottom: 10px;
+  display: flex; align-items: center; gap: 6px;
 }
-.modal-label .dot {
-  width:6px; height:6px;
-  border-radius:50%;
+.section-label::before {
+  content: '';
+  width: 14px; height: 1px;
   background: var(--accent);
-  box-shadow: 0 0 8px var(--accent);
+  display: inline-block;
 }
+.search-wrap { display: flex; gap: 8px; }
+.search-input {
+  flex: 1;
+  background: rgba(255,255,255,0.05);
+  border: 1px solid var(--glass-border);
+  border-radius: 10px;
+  color: var(--text);
+  font-size: 13px;
+  padding: 9px 13px;
+  outline: none;
+  font-family: inherit;
+  transition: all 0.25s;
+  backdrop-filter: blur(8px);
+}
+.search-input::placeholder { color: var(--muted); }
+.search-input:focus {
+  border-color: var(--accent);
+  background: rgba(167,139,250,0.07);
+  box-shadow: 0 0 0 3px rgba(167,139,250,0.12), 0 0 20px rgba(167,139,250,0.1);
+}
+.btn-go {
+  background: linear-gradient(135deg, var(--accent), var(--accent2));
+  border: none; border-radius: 10px;
+  color: white; font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  padding: 9px 14px;
+  cursor: pointer;
+  font-family: inherit;
+  text-transform: uppercase;
+  transition: all 0.2s;
+  white-space: nowrap;
+}
+.btn-go:hover { transform: scale(1.04); box-shadow: 0 0 20px var(--glow-a); }
+.btn-go:active { transform: scale(0.97); }
+.btn-go:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+/* ─── PLAYLIST ─── */
+.playlist-head {
+  padding: 14px 16px 8px;
+  display: flex; align-items: center; justify-content: space-between;
+}
+.badge {
+  font-size: 10px;
+  font-family: 'Courier New', monospace;
+  background: rgba(167,139,250,0.15);
+  border: 1px solid rgba(167,139,250,0.25);
+  color: var(--accent);
+  padding: 2px 8px;
+  border-radius: 20px;
+}
+.track-list {
+  flex: 1; overflow-y: auto;
+  padding: 4px 8px 12px;
+}
+.track-list::-webkit-scrollbar { width: 3px; }
+.track-list::-webkit-scrollbar-track { background: transparent; }
+.track-list::-webkit-scrollbar-thumb { background: var(--muted2); border-radius: 3px; }
+
+.track-item {
+  display: flex; align-items: center; gap: 10px;
+  padding: 9px 10px;
+  border-radius: 12px;
+  cursor: pointer;
+  transition: all 0.2s;
+  border: 1px solid transparent;
+  margin-bottom: 3px;
+  position: relative;
+}
+.track-item:hover {
+  background: var(--glass-hover);
+  border-color: var(--glass-border);
+}
+.track-item.active {
+  background: rgba(167,139,250,0.1);
+  border-color: rgba(167,139,250,0.25);
+  box-shadow: inset 0 0 20px rgba(167,139,250,0.05), 0 0 12px rgba(167,139,250,0.08);
+}
+.track-thumb {
+  width: 42px; height: 42px;
+  border-radius: 9px;
+  object-fit: cover;
+  flex-shrink: 0;
+  background: var(--muted2);
+}
+.track-info { flex: 1; min-width: 0; }
+.track-title {
+  font-size: 12.5px;
+  font-weight: 500;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  color: var(--text); margin-bottom: 2px;
+}
+.track-ch {
+  font-size: 11px; color: var(--muted);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.track-idx {
+  font-size: 11px; color: var(--muted);
+  font-family: 'Courier New', monospace;
+  min-width: 20px; text-align: right;
+}
+.track-item.active .track-idx { display: none; }
+.wave-bars {
+  display: none; align-items: flex-end; gap: 2px; height: 16px;
+}
+.track-item.active .wave-bars { display: flex; }
+.wave-bar {
+  width: 3px; border-radius: 2px;
+  background: var(--accent);
+  animation: wave-anim 0.8s ease-in-out infinite;
+}
+.wave-bar:nth-child(1) { animation-delay: 0s; }
+.wave-bar:nth-child(2) { animation-delay: 0.15s; }
+.wave-bar:nth-child(3) { animation-delay: 0.3s; }
+@keyframes wave-anim {
+  0%, 100% { height: 4px; opacity: 0.5; }
+  50% { height: 14px; opacity: 1; }
+}
+
+/* ─── EMPTY / LOADING STATE ─── */
+.empty-wrap {
+  text-align: center;
+  padding: 44px 20px;
+}
+.empty-icon-wrap {
+  width: 64px; height: 64px;
+  margin: 0 auto 16px;
+  border-radius: 16px;
+  background: rgba(167,139,250,0.08);
+  border: 1px solid rgba(167,139,250,0.15);
+  display: flex; align-items: center; justify-content: center;
+}
+.empty-icon-wrap svg { opacity: 0.4; }
+.empty-title { font-size: 13px; font-weight: 600; color: var(--muted); margin-bottom: 6px; }
+.empty-sub { font-size: 11px; color: var(--muted2); line-height: 1.7; }
+.spinner-sm {
+  width: 28px; height: 28px;
+  border: 2px solid var(--muted2);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+  margin: 16px auto 0;
+}
+
+/* ─── MAIN PANEL ─── */
+.main-panel {
+  flex: 1; display: flex; flex-direction: column; overflow: hidden;
+}
+
+/* ─── VIDEO AREA ─── */
+.video-area {
+  flex: 1;
+  display: flex; align-items: center; justify-content: center;
+  padding: 28px 24px 16px;
+  overflow: hidden; position: relative;
+}
+
+/* IDLE */
+.idle-view {
+  display: flex; flex-direction: column; align-items: center;
+  justify-content: center; gap: 18px; text-align: center;
+}
+.idle-disc {
+  width: 110px; height: 110px; border-radius: 50%;
+  position: relative;
+  animation: disc-spin 10s linear infinite paused;
+}
+.idle-disc.spin { animation-play-state: running; }
+.disc-outer {
+  position: absolute; inset: 0; border-radius: 50%;
+  background: conic-gradient(from 0deg, #6344ff, #ec64a2, #38bdf8, #6344ff);
+  opacity: 0.3;
+}
+.disc-inner {
+  position: absolute; inset: 12px; border-radius: 50%;
+  background: var(--bg);
+  border: 1px solid var(--glass-border);
+  display: flex; align-items: center; justify-content: center;
+}
+.disc-hole {
+  width: 18px; height: 18px;
+  border-radius: 50%;
+  background: var(--accent);
+  opacity: 0.6;
+}
+@keyframes disc-spin { to { transform: rotate(360deg); } }
+.idle-heading {
+  font-size: 28px;
+  font-weight: 800;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.idle-desc { font-size: 13px; color: var(--muted2); max-width: 280px; line-height: 1.7; }
+
+/* PLAYER VIEW */
+.player-view { display: none; width: 100%; max-width: 700px; }
+.video-glass-wrap {
+  position: relative;
+  border-radius: 18px;
+  overflow: hidden;
+  border: 1px solid var(--glass-border);
+  box-shadow:
+    0 0 0 1px rgba(167,139,250,0.08),
+    0 8px 64px rgba(0,0,0,0.8),
+    0 0 60px rgba(99,68,255,0.12);
+  aspect-ratio: 16/9;
+  background: #000;
+}
+#yt-frame-target {
+  width: 100%; height: 100%; border: none; display: block;
+}
+.video-shimmer {
+  position: absolute; inset: 0; pointer-events: none; border-radius: 18px;
+  box-shadow: inset 0 0 60px rgba(0,0,0,0.4);
+}
+.vid-loading {
+  display: none; position: absolute; inset: 0;
+  background: rgba(8,8,16,0.7);
+  align-items: center; justify-content: center;
+  border-radius: 18px; z-index: 10;
+  backdrop-filter: blur(4px);
+}
+.vid-loading.show { display: flex; }
+.spinner {
+  width: 44px; height: 44px;
+  border: 3px solid rgba(167,139,250,0.2);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* NOW PLAYING */
+.now-playing-info {
+  margin-top: 18px; text-align: center; padding: 0 8px;
+}
+.np-label {
+  font-size: 9px; letter-spacing: 4px;
+  color: var(--accent); text-transform: uppercase;
+  font-weight: 600; margin-bottom: 6px;
+  opacity: 0.8;
+}
+.np-title {
+  font-size: 22px; font-weight: 800;
+  letter-spacing: 1px;
+  background: linear-gradient(135deg, var(--text) 0%, rgba(241,240,255,0.7) 100%);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  background-clip: text;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  max-width: 640px; margin: 0 auto 4px;
+}
+.np-ch {
+  font-size: 13px; color: var(--muted); font-weight: 300;
+}
+
+/* ─── CONTROLS ─── */
+.controls-zone {
+  padding: 14px 28px 22px;
+  background: rgba(8,8,16,0.6);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  border-top: 1px solid var(--glass-border);
+}
+.progress-row {
+  display: flex; align-items: center; gap: 12px;
+  margin-bottom: 14px;
+}
+.time {
+  font-size: 11px;
+  font-family: 'Courier New', monospace;
+  color: var(--muted);
+  min-width: 36px; text-align: center;
+}
+.prog-track {
+  flex: 1; height: 4px;
+  background: rgba(255,255,255,0.08);
+  border-radius: 4px; cursor: pointer; position: relative;
+  border-radius: 4px; overflow: visible;
+}
+.prog-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--accent), var(--accent2));
+  border-radius: 4px; width: 0%;
+  transition: width 0.8s linear;
+  position: relative;
+}
+.prog-fill::after {
+  content: '';
+  position: absolute; right: -5px; top: 50%;
+  transform: translateY(-50%);
+  width: 10px; height: 10px;
+  border-radius: 50%;
+  background: white;
+  opacity: 0;
+  transition: opacity 0.2s;
+  box-shadow: 0 0 8px rgba(255,255,255,0.5);
+}
+.prog-track:hover .prog-fill::after { opacity: 1; }
+
+.ctrl-row {
+  display: flex; align-items: center; justify-content: space-between;
+}
+.ctrl-group { display: flex; align-items: center; gap: 8px; }
+
+.c-btn {
+  background: none; border: none;
+  color: var(--muted); cursor: pointer;
+  width: 38px; height: 38px;
+  display: flex; align-items: center; justify-content: center;
+  border-radius: 10px; transition: all 0.2s;
+}
+.c-btn:hover {
+  color: var(--text);
+  background: var(--glass);
+}
+.c-btn.lit { color: var(--accent); }
+
+.play-btn {
+  width: 54px; height: 54px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--accent), var(--accent2));
+  border: none; color: white; cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  transition: all 0.25s;
+  box-shadow: 0 0 24px var(--glow-a), 0 4px 16px rgba(0,0,0,0.4);
+}
+.play-btn:hover {
+  transform: scale(1.08);
+  box-shadow: 0 0 36px var(--glow-a), 0 4px 24px rgba(0,0,0,0.5);
+}
+.play-btn:active { transform: scale(0.95); }
+
+.vol-group { display: flex; align-items: center; gap: 8px; }
+input[type=range].vol-slider {
+  -webkit-appearance: none;
+  width: 80px; height: 4px;
+  border-radius: 4px;
+  background: rgba(255,255,255,0.1);
+  outline: none; cursor: pointer;
+}
+input[type=range].vol-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 12px; height: 12px;
+  border-radius: 50%;
+  background: var(--text);
+  cursor: pointer; transition: all 0.2s;
+}
+input[type=range].vol-slider::-webkit-slider-thumb:hover {
+  background: var(--accent);
+  box-shadow: 0 0 8px var(--glow-a);
+}
+
+/* ─── API KEY MODAL ─── */
+.modal-backdrop {
+  display: none; position: fixed; inset: 0; z-index: 100;
+  background: rgba(8,8,16,0.85);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  align-items: center; justify-content: center;
+}
+.modal-backdrop.show { display: flex; }
+.modal {
+  background: rgba(18,18,28,0.95);
+  border: 1px solid var(--glass-border);
+  border-radius: 20px;
+  padding: 36px 32px;
+  width: 100%;
+  max-width: 460px;
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  box-shadow: 0 0 80px rgba(167,139,250,0.12), 0 24px 64px rgba(0,0,0,0.6);
+  animation: modal-in 0.3s cubic-bezier(0.34,1.56,0.64,1);
+}
+@keyframes modal-in {
+  from { opacity: 0; transform: scale(0.9) translateY(20px); }
+  to { opacity: 1; transform: scale(1) translateY(0); }
+}
+.modal-icon {
+  width: 52px; height: 52px;
+  border-radius: 14px;
+  background: rgba(167,139,250,0.1);
+  border: 1px solid rgba(167,139,250,0.2);
+  display: flex; align-items: center; justify-content: center;
+  margin-bottom: 20px;
+}
+.modal-title {
+  font-size: 20px; font-weight: 800;
+  letter-spacing: 1px; margin-bottom: 6px;
+}
+.modal-desc {
+  font-size: 13px; color: var(--muted); line-height: 1.7;
+  margin-bottom: 22px;
+}
+.modal-desc a { color: var(--accent3); text-decoration: none; }
+.modal-desc a:hover { text-decoration: underline; }
+.modal-input-wrap { position: relative; margin-bottom: 14px; }
 .modal-input {
   width: 100%;
   background: rgba(255,255,255,0.05);
   border: 1px solid var(--glass-border);
   border-radius: 12px;
   color: var(--text);
-  font-family: 'JetBrains Mono', monospace;
   font-size: 13px;
-  padding: 14px 16px;
+  font-family: 'Courier New', monospace;
+  padding: 12px 46px 12px 16px;
   outline: none;
   transition: all 0.25s;
-  letter-spacing: 0.5px;
 }
 .modal-input:focus {
-  border-color: rgba(167,139,250,0.5);
+  border-color: var(--accent);
   background: rgba(167,139,250,0.06);
-  box-shadow: 0 0 0 3px rgba(167,139,250,0.12), 0 0 20px rgba(167,139,250,0.08);
-}
-.modal-input::placeholder { color: var(--text-faint); }
-
-.modal-hint {
-  font-size: 11px;
-  color: var(--text-faint);
-  margin-top: 8px;
-  line-height: 1.5;
-}
-.modal-hint a { color: var(--accent2); text-decoration:none; }
-
-.btn-primary {
-  margin-top: 24px;
-  width: 100%;
-  background: linear-gradient(135deg, var(--accent), #7c3aed);
-  color: #fff;
-  border: none;
-  border-radius: 12px;
-  padding: 14px;
-  font-family: 'Outfit', sans-serif;
-  font-size: 15px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: all 0.25s;
-  letter-spacing: 0.3px;
-  position: relative;
-  overflow: hidden;
-}
-.btn-primary::before {
-  content:'';
-  position:absolute; inset:0;
-  background: linear-gradient(135deg, rgba(255,255,255,0.15), transparent);
-  opacity:0; transition:opacity 0.25s;
-}
-.btn-primary:hover::before { opacity:1; }
-.btn-primary:hover { transform:translateY(-1px); box-shadow: 0 12px 30px rgba(139,92,246,0.4); }
-.btn-primary:active { transform:translateY(1px); }
-
-.btn-skip {
-  margin-top: 12px;
-  width: 100%;
-  background: transparent;
-  color: var(--text-faint);
-  border: 1px solid var(--glass-border);
-  border-radius: 12px;
-  padding: 12px;
-  font-family: 'Outfit', sans-serif;
-  font-size: 13px;
-  cursor: pointer;
-  transition: all 0.2s;
-}
-.btn-skip:hover { color: var(--text-dim); border-color: var(--glass-border-hi); }
-
-.api-status-dot {
-  width: 8px; height: 8px;
-  border-radius: 50%;
-  background: var(--text-faint);
-  display: inline-block;
-  margin-right: 6px;
-  transition: background 0.3s;
-}
-.api-status-dot.ok { background: var(--success); box-shadow: 0 0 6px var(--success); }
-.api-status-dot.err { background: var(--danger); box-shadow: 0 0 6px var(--danger); }
-
-/* ── HEADER ──────────────────────────────── */
-header {
-  position:relative; z-index:20;
-  display:flex; align-items:center; justify-content:space-between;
-  padding: 0 28px;
-  height: 60px;
-  background: rgba(7,7,26,0.6);
-  backdrop-filter: blur(24px);
-  border-bottom: 1px solid var(--glass-border);
-}
-.logo-wrap { display:flex; align-items:center; gap:12px; }
-.logo-mark {
-  width: 32px; height: 32px;
-  background: linear-gradient(135deg, var(--accent), var(--accent2));
-  border-radius: 10px;
-  display:flex; align-items:center; justify-content:center;
-  box-shadow: 0 0 16px rgba(167,139,250,0.4);
-}
-.logo-mark svg { display:block; }
-.logo-text {
-  font-size: 20px;
-  font-weight: 800;
-  letter-spacing: -0.5px;
-  background: linear-gradient(135deg, #e2d9ff, var(--accent));
-  -webkit-background-clip:text;
-  -webkit-text-fill-color:transparent;
-  background-clip:text;
-}
-.logo-sub {
-  font-family:'JetBrains Mono', monospace;
-  font-size: 9px;
-  color: var(--text-faint);
-  letter-spacing: 2px;
-  text-transform:uppercase;
-}
-
-.header-right { display:flex; align-items:center; gap:10px; }
-
-.api-pill {
-  display:flex; align-items:center; gap:6px;
-  background: var(--glass-bg);
-  border: 1px solid var(--glass-border);
-  border-radius: 20px;
-  padding: 5px 12px 5px 10px;
-  font-family:'JetBrains Mono', monospace;
-  font-size: 10px;
-  color: var(--text-dim);
-  cursor: pointer;
-  transition: all 0.2s;
-  letter-spacing: 0.5px;
-}
-.api-pill:hover { border-color: var(--glass-border-hi); color: var(--text); background: var(--glass-bg2); }
-
-/* ── APP LAYOUT ──────────────────────────── */
-.app {
-  position:relative; z-index:5;
-  flex:1; display:flex;
-  overflow:hidden;
-  min-height: 0;
-}
-
-/* ── SIDEBAR ─────────────────────────────── */
-.sidebar {
-  width: 300px;
-  min-width: 300px;
-  display:flex;
-  flex-direction:column;
-  background: rgba(7,7,26,0.45);
-  backdrop-filter: blur(30px);
-  border-right: 1px solid var(--glass-border);
-  overflow:hidden;
-}
-
-.search-section {
-  padding: 18px 16px;
-  border-bottom: 1px solid var(--glass-border);
-}
-.section-label {
-  font-family:'JetBrains Mono', monospace;
-  font-size: 9px;
-  color: var(--text-faint);
-  letter-spacing: 2.5px;
-  text-transform:uppercase;
-  margin-bottom: 10px;
-  display:flex; align-items:center; gap:6px;
-}
-.section-label::before {
-  content:'';
-  width:12px; height:1px;
-  background: linear-gradient(90deg, var(--accent), transparent);
-}
-
-.search-input-wrap {
-  position:relative;
-}
-.search-icon {
-  position:absolute; left:12px; top:50%;
-  transform:translateY(-50%);
-  color: var(--text-faint);
-  pointer-events:none;
-}
-#search-input {
-  width:100%;
-  background: var(--glass-bg);
-  border: 1px solid var(--glass-border);
-  border-radius: 12px;
-  color: var(--text);
-  font-family:'Outfit', sans-serif;
-  font-size: 13px;
-  font-weight: 400;
-  padding: 11px 50px 11px 36px;
-  outline:none;
-  transition: all 0.25s;
-}
-#search-input:focus {
-  border-color: rgba(167,139,250,0.4);
-  background: rgba(167,139,250,0.05);
   box-shadow: 0 0 0 3px rgba(167,139,250,0.1);
 }
-#search-input::placeholder { color: var(--text-faint); font-size:13px; }
-
-.btn-go {
-  position:absolute; right:8px; top:50%;
-  transform:translateY(-50%);
-  background: linear-gradient(135deg, var(--accent), #7c3aed);
-  border:none;
-  border-radius: 8px;
-  width:30px; height:30px;
-  display:flex; align-items:center; justify-content:center;
-  cursor:pointer;
-  transition:all 0.2s;
-  color:#fff;
+.modal-input::placeholder { color: var(--muted); }
+.toggle-key {
+  position: absolute; right: 12px; top: 50%;
+  transform: translateY(-50%);
+  background: none; border: none; color: var(--muted);
+  cursor: pointer; padding: 4px; transition: color 0.2s;
 }
-.btn-go:hover { transform:translateY(-50%) scale(1.08); box-shadow:0 0 16px var(--accent-glow); }
-.btn-go:active { transform:translateY(-50%) scale(0.94); }
-
-/* playlist list */
-.playlist-meta {
-  padding: 14px 16px 8px;
-  display:flex; align-items:center; justify-content:space-between;
-}
-.playlist-meta .section-label { margin:0; }
-.track-badge {
-  font-family:'JetBrains Mono', monospace;
-  font-size: 10px;
-  background: rgba(167,139,250,0.15);
-  color: var(--accent);
-  border: 1px solid rgba(167,139,250,0.25);
-  border-radius: 10px;
-  padding: 2px 8px;
-}
-
-.playlist-list {
-  flex:1; overflow-y:auto;
-  padding: 4px 10px 12px;
-}
-.playlist-list::-webkit-scrollbar { width:3px; }
-.playlist-list::-webkit-scrollbar-thumb { background:rgba(167,139,250,0.2); border-radius:4px; }
-
-.track-item {
-  display:flex; align-items:center; gap:11px;
-  padding: 9px 10px;
-  border-radius: 12px;
-  cursor:pointer;
+.toggle-key:hover { color: var(--text); }
+.modal-actions { display: flex; gap: 10px; }
+.btn-confirm {
+  flex: 1;
+  background: linear-gradient(135deg, var(--accent), var(--accent2));
+  border: none; border-radius: 12px;
+  color: white; font-size: 14px;
+  font-weight: 700; padding: 12px;
+  cursor: pointer; font-family: inherit;
+  text-transform: uppercase; letter-spacing: 1px;
   transition: all 0.2s;
-  border: 1px solid transparent;
-  margin-bottom: 3px;
-  position:relative;
 }
-.track-item:hover {
-  background: var(--glass-bg2);
-  border-color: var(--glass-border);
+.btn-confirm:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 24px var(--glow-a);
 }
-.track-item.active {
-  background: linear-gradient(135deg, rgba(167,139,250,0.12), rgba(56,189,248,0.07));
-  border-color: rgba(167,139,250,0.25);
-}
-
-.track-thumb-wrap {
-  position:relative; flex-shrink:0;
-}
-.track-thumb {
-  width: 42px; height: 42px;
-  border-radius: 9px;
-  object-fit:cover;
-  background: rgba(255,255,255,0.05);
-  display:block;
-}
-.track-item.active .track-thumb {
-  box-shadow: 0 0 14px rgba(167,139,250,0.4);
-}
-
-.wave-icon {
-  position:absolute; inset:0;
-  border-radius:9px;
-  background: rgba(167,139,250,0.75);
-  display:none; align-items:center; justify-content:center; gap:2px;
-}
-.track-item.active .wave-icon { display:flex; }
-.wave-bar {
-  width:3px; border-radius:2px;
-  background:#fff;
-  animation: wave-dance 0.8s ease-in-out infinite alternate;
-}
-.wave-bar:nth-child(1){ height:8px; animation-delay:0s; }
-.wave-bar:nth-child(2){ height:14px; animation-delay:0.15s; }
-.wave-bar:nth-child(3){ height:10px; animation-delay:0.3s; }
-.wave-bar:nth-child(4){ height:6px; animation-delay:0.45s; }
-@keyframes wave-dance { to { height: 4px; } }
-
-.track-info { flex:1; min-width:0; }
-.track-title {
-  font-size: 12.5px; font-weight:500;
-  color: var(--text);
-  white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
-  margin-bottom:2px;
-}
-.track-item.active .track-title { color:#e9e0ff; }
-.track-channel {
-  font-size: 11px; color: var(--text-faint);
-  white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
-}
-
-.track-idx {
-  font-family:'JetBrains Mono', monospace;
-  font-size: 11px;
-  color: var(--text-faint);
-  min-width:18px; text-align:right;
-}
-.track-item.active .track-idx { display:none; }
-
-/* EMPTY */
-.empty-state {
-  padding: 48px 20px;
-  text-align:center;
-  color: var(--text-faint);
-}
-.empty-visual {
-  width:64px; height:64px;
-  margin:0 auto 16px;
-  background: var(--glass-bg);
+.btn-cancel {
+  background: var(--glass);
   border: 1px solid var(--glass-border);
-  border-radius:16px;
-  display:flex; align-items:center; justify-content:center;
+  border-radius: 12px;
+  color: var(--muted);
+  font-size: 14px; font-weight: 600;
+  padding: 12px 20px; cursor: pointer;
+  font-family: inherit;
+  transition: all 0.2s;
 }
-.empty-state p { font-size:13px; line-height:1.7; }
-
-/* ── MAIN CONTENT ─────────────────────────── */
-.main {
-  flex:1; display:flex;
-  flex-direction:column;
-  overflow:hidden;
-  min-height:0;
-}
-
-.video-area {
-  flex:1; overflow:hidden;
-  display:flex; align-items:center; justify-content:center;
-  padding: 28px 32px;
-  position:relative;
+.btn-cancel:hover { color: var(--text); background: var(--glass-hover); }
+.modal-note {
+  margin-top: 14px;
+  font-size: 11px; color: var(--muted2);
+  line-height: 1.6; text-align: center;
 }
 
-/* IDLE */
-.idle-view {
-  display:flex; flex-direction:column;
-  align-items:center; justify-content:center;
-  gap:20px; text-align:center;
-}
-.idle-disc {
-  width:110px; height:110px;
-  border-radius:50%;
-  background: conic-gradient(from 0deg, rgba(167,139,250,0.2), rgba(56,189,248,0.2), rgba(244,114,182,0.2), rgba(167,139,250,0.2));
-  border: 1px solid var(--glass-border);
-  display:flex; align-items:center; justify-content:center;
-  animation: idle-spin 12s linear infinite;
-  position:relative;
-  box-shadow: 0 0 40px rgba(139,92,246,0.12);
-}
-@keyframes idle-spin { to { transform:rotate(360deg); } }
-.idle-disc-inner {
-  width:44px; height:44px;
-  border-radius:50%;
-  background: var(--bg-deep);
-  border: 1px solid var(--glass-border);
-  box-shadow: 0 0 20px rgba(0,0,0,0.5);
-}
-.idle-title {
-  font-size: 22px; font-weight:700;
-  color: var(--text-dim);
-  letter-spacing:-0.5px;
-}
-.idle-sub { font-size:13px; color:var(--text-faint); max-width:260px; line-height:1.7; }
-
-/* PLAYER VIEW */
-.player-view {
-  width:100%; max-width:660px;
-  display:none;
-  flex-direction:column;
-  gap:20px;
-}
-
-.video-card {
-  width:100%;
-  aspect-ratio: 16/9;
-  background: #000;
-  border-radius: 20px;
-  overflow:hidden;
-  border: 1px solid var(--glass-border);
-  box-shadow:
-    0 40px 80px rgba(0,0,0,0.7),
-    0 0 0 1px rgba(255,255,255,0.04) inset,
-    0 0 60px rgba(139,92,246,0.08);
-  position:relative;
-}
-#player { width:100%; height:100%; display:block; border:none; }
-
-.video-frame-glow {
-  position:absolute; inset:0;
-  border-radius:20px;
-  pointer-events:none;
-  box-shadow: inset 0 0 60px rgba(0,0,0,0.4);
-}
-
-.loading-overlay {
-  position:absolute; inset:0;
-  background: rgba(3,3,10,0.75);
-  backdrop-filter:blur(6px);
-  display:none; align-items:center; justify-content:center;
-  border-radius:20px; z-index:10;
-}
-.loading-overlay.active { display:flex; }
-.spin-ring {
-  width:40px; height:40px;
-  border:2px solid rgba(167,139,250,0.2);
-  border-top-color: var(--accent);
-  border-radius:50%;
-  animation: spin 0.75s linear infinite;
-}
-@keyframes spin { to { transform:rotate(360deg); } }
-
-/* NOW PLAYING CARD */
-.np-card {
-  background: var(--glass-bg);
-  border: 1px solid var(--glass-border);
-  border-radius: 16px;
-  padding: 16px 20px;
-  backdrop-filter:blur(20px);
-  display:flex; align-items:center; justify-content:space-between;
-  gap:16px;
-}
-.np-info { flex:1; min-width:0; }
-.np-label {
-  font-family:'JetBrains Mono', monospace;
-  font-size: 9px;
-  color: var(--accent);
-  letter-spacing:2px;
-  text-transform:uppercase;
-  margin-bottom:5px;
-  display:flex; align-items:center; gap:5px;
-}
-.np-live-dot {
-  width:5px; height:5px;
-  background: var(--accent);
-  border-radius:50%;
-  animation: pulse 1.2s ease-in-out infinite;
-  box-shadow: 0 0 6px var(--accent);
-}
-@keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:0.4;transform:scale(0.6)} }
-.np-title {
-  font-size: 17px; font-weight:700;
-  white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
-  color: var(--text);
-  margin-bottom:3px;
-  letter-spacing:-0.3px;
-}
-.np-channel { font-size:12px; color: var(--text-faint); }
-
-/* ── CONTROLS BAR ────────────────────────── */
-.controls-bar {
-  background: rgba(7,7,26,0.55);
-  backdrop-filter: blur(30px);
-  border-top: 1px solid var(--glass-border);
-  padding: 14px 28px 18px;
-  flex-shrink:0;
-}
-
-.progress-row {
-  display:flex; align-items:center; gap:12px;
-  margin-bottom:14px;
-}
-.time-lbl {
-  font-family:'JetBrains Mono', monospace;
-  font-size:10px; color:var(--text-faint);
-  min-width:34px; text-align:center;
-}
-.progress-track {
-  flex:1; height:3px;
-  background: rgba(255,255,255,0.08);
-  border-radius:4px;
-  cursor:pointer;
-  position:relative;
-}
-.progress-track:hover { height:5px; margin-block:-1px; }
-.progress-fill {
-  height:100%;
-  background: linear-gradient(90deg, var(--accent2), var(--accent));
-  border-radius:4px;
-  width:0%;
-  transition: width 0.5s linear;
-  position:relative;
-}
-.progress-fill::after {
-  content:'';
-  position:absolute; right:-5px; top:50%;
-  transform:translateY(-50%);
-  width:10px; height:10px;
-  background:#fff;
-  border-radius:50%;
-  opacity:0;
-  box-shadow:0 0 8px rgba(167,139,250,0.7);
-  transition:opacity 0.2s;
-}
-.progress-track:hover .progress-fill::after { opacity:1; }
-
-.controls-grid {
-  display:flex; align-items:center; justify-content:space-between;
-}
-.ctrl-left  { display:flex; align-items:center; gap:4px; flex:1; }
-.ctrl-mid   { display:flex; align-items:center; gap:8px; }
-.ctrl-right { display:flex; align-items:center; gap:8px; flex:1; justify-content:flex-end; }
-
-.ic-btn {
-  background:none; border:none;
-  color: var(--text-faint);
-  cursor:pointer;
-  width:34px; height:34px;
-  border-radius:9px;
-  display:flex; align-items:center; justify-content:center;
-  transition:all 0.18s;
-}
-.ic-btn:hover { color:var(--text); background: var(--glass-bg2); }
-.ic-btn.on { color:var(--accent); }
-.ic-btn.on:hover { color:var(--accent); }
-
-.btn-play {
-  width:50px; height:50px;
-  background: linear-gradient(145deg, var(--accent), #7c3aed);
-  color:#fff;
-  border:none; border-radius:50%;
-  display:flex; align-items:center; justify-content:center;
-  cursor:pointer;
-  transition:all 0.2s;
-  box-shadow: 0 0 24px rgba(167,139,250,0.35);
-}
-.btn-play:hover { transform:scale(1.08); box-shadow:0 0 36px rgba(167,139,250,0.55); }
-.btn-play:active { transform:scale(0.94); }
-
-.vol-wrap { display:flex; align-items:center; gap:7px; }
-.vol-slider {
-  -webkit-appearance:none;
-  width:72px; height:3px;
-  background: rgba(255,255,255,0.1);
-  border-radius:4px; outline:none; cursor:pointer;
-}
-.vol-slider::-webkit-slider-thumb {
-  -webkit-appearance:none;
-  width:12px; height:12px;
-  border-radius:50%;
-  background:#fff;
-  cursor:pointer;
-  box-shadow:0 0 6px rgba(167,139,250,0.5);
-  transition:all 0.2s;
-}
-.vol-slider::-webkit-slider-thumb:hover {
-  background:var(--accent);
-  box-shadow:0 0 10px var(--accent-glow);
-}
-
-/* ── TOAST ───────────────────────────────── */
+/* ─── TOAST ─── */
 .toast {
-  position:fixed;
-  bottom:90px; right:20px; z-index:300;
-  background: rgba(15,12,40,0.9);
-  border:1px solid var(--glass-border);
+  position: fixed; bottom: 90px; right: 20px;
+  z-index: 999;
+  background: rgba(22,22,34,0.95);
+  border: 1px solid var(--glass-border);
+  border-left: 3px solid var(--accent);
   color: var(--text);
   padding: 10px 16px;
-  border-radius:12px;
-  font-size:13px;
-  backdrop-filter:blur(20px);
-  transform:translateY(16px);
-  opacity:0;
-  transition:all 0.3s;
-  pointer-events:none;
-  box-shadow:0 8px 30px rgba(0,0,0,0.4);
-  border-left:3px solid var(--accent);
+  border-radius: 12px;
+  font-size: 12.5px;
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  transform: translateY(16px) scale(0.97);
+  opacity: 0;
+  transition: all 0.3s cubic-bezier(0.34,1.56,0.64,1);
+  pointer-events: none;
   max-width: 280px;
+  box-shadow: 0 4px 24px rgba(0,0,0,0.4);
 }
-.toast.show { opacity:1; transform:translateY(0); }
-
-svg { display:block; }
+.toast.show {
+  transform: translateY(0) scale(1);
+  opacity: 1;
+}
 </style>
 </head>
 <body>
 
-<!-- Ambient BG -->
-<div class="ambient">
-  <div class="orb orb1"></div>
-  <div class="orb orb2"></div>
-  <div class="orb orb3"></div>
+<!-- BACKGROUND -->
+<div class="bg-scene">
+  <div class="orb orb-1"></div>
+  <div class="orb orb-2"></div>
+  <div class="orb orb-3"></div>
+  <div class="grid-overlay"></div>
 </div>
 
-<!-- ── API KEY MODAL ─────────────────────── -->
-<div class="modal-backdrop" id="api-modal">
-  <div class="modal-card">
-    <div class="modal-logo">QTream</div>
-    <div class="modal-sub">Youtube Music Streaming</div>
-
-    <div class="modal-label">
-      <span class="dot"></span> YouTube Data API v3 Key
-    </div>
-    <input class="modal-input" type="text" id="modal-api-input"
-      placeholder="AIzaSy..." autocomplete="off" spellcheck="false" />
-    <div class="modal-hint">
-      Dapatkan API key di
-      <a href="https://console.cloud.google.com" target="_blank">Google Cloud Console</a>
-      &rarr; aktifkan <strong>YouTube Data API v3</strong>
-      &rarr; buat Credentials &rarr; API Key.
-      <br><br>
-      Kosongkan untuk menggunakan <strong>Demo Playlist</strong>.
-    </div>
-
-    <button class="btn-primary" onclick="saveApiKey()">Mulai Streaming</button>
-    <button class="btn-skip" onclick="skipApiKey()">Gunakan Demo (tanpa API key)</button>
-  </div>
-</div>
-
-<!-- ── HEADER ────────────────────────────── -->
+<!-- HEADER -->
 <header>
   <div class="logo-wrap">
-    <div class="logo-mark">
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
-        <path d="M9 18V5l12-2v13" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-        <circle cx="6" cy="18" r="3" stroke="#fff" stroke-width="2"/>
-        <circle cx="18" cy="16" r="3" stroke="#fff" stroke-width="2"/>
-      </svg>
-    </div>
-    <div>
-      <div class="logo-text">QTream</div>
-      <div class="logo-sub">Music Streaming</div>
-    </div>
+    <span class="logo-text">QTream</span>
+    <span class="logo-sub">Music Player</span>
   </div>
   <div class="header-right">
-    <div class="api-pill" onclick="openApiModal()" id="api-pill">
-      <span class="api-status-dot" id="api-dot"></span>
-      <span id="api-pill-label">Atur API Key</span>
-    </div>
+    <button class="api-btn" onclick="openModal(false)" id="api-btn-header">
+      <span class="status-dot" id="status-dot"></span>
+      <span id="api-btn-label">SET API KEY</span>
+    </button>
   </div>
 </header>
 
-<!-- ── APP ───────────────────────────────── -->
+<!-- APP BODY -->
 <div class="app">
 
   <!-- SIDEBAR -->
   <div class="sidebar">
-
     <div class="search-section">
       <div class="section-label">Cari Musik</div>
-      <div class="search-input-wrap">
-        <span class="search-icon">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
-          </svg>
-        </span>
-        <input id="search-input" type="text" placeholder="Nama lagu, artis..." />
-        <button class="btn-go" onclick="searchMusic()">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-            <line x1="5" y1="12" x2="19" y2="12"/>
-            <polyline points="12 5 19 12 12 19"/>
-          </svg>
-        </button>
+      <div class="search-wrap">
+        <input
+          class="search-input"
+          id="search-input"
+          type="text"
+          placeholder="Nama lagu atau artis..."
+          onkeydown="if(event.key==='Enter') doSearch()"
+        />
+        <button class="btn-go" id="btn-search" onclick="doSearch()">Cari</button>
       </div>
     </div>
 
-    <div class="playlist-meta">
-      <div class="section-label">Hasil</div>
-      <span class="track-badge" id="track-count">0</span>
+    <div class="playlist-head">
+      <div class="section-label" style="margin:0">Playlist</div>
+      <span class="badge" id="track-badge">0 lagu</span>
     </div>
 
-    <div class="playlist-list" id="playlist">
-      <div class="empty-state">
-        <div class="empty-visual">
-          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="rgba(167,139,250,0.4)" stroke-width="1.5">
-            <path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>
+    <div class="track-list" id="track-list">
+      <div class="empty-wrap">
+        <div class="empty-icon-wrap">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 18V5l12-2v13"/>
+            <circle cx="6" cy="18" r="3"/>
+            <circle cx="18" cy="16" r="3"/>
           </svg>
         </div>
-        <p>Cari musik favoritmu<br>untuk mulai streaming</p>
+        <div class="empty-title">Belum ada lagu</div>
+        <div class="empty-sub">Set API Key lalu cari musik favoritmu</div>
       </div>
     </div>
   </div>
 
   <!-- MAIN -->
-  <div class="main">
+  <div class="main-panel">
 
     <div class="video-area">
-
       <!-- IDLE -->
       <div class="idle-view" id="idle-view">
-        <div class="idle-disc"><div class="idle-disc-inner"></div></div>
-        <div class="idle-title">Siap Memutar</div>
-        <div class="idle-sub">Masukkan API key lalu cari lagu favoritmu untuk mulai</div>
+        <div class="idle-disc" id="idle-disc">
+          <div class="disc-outer"></div>
+          <div class="disc-inner">
+            <div class="disc-hole"></div>
+          </div>
+        </div>
+        <div class="idle-heading">Siap Streaming</div>
+        <div class="idle-desc">Set API Key YouTube Data v3, cari lagu di sidebar, dan pilih untuk mulai memutar.</div>
       </div>
 
-      <!-- PLAYER -->
+      <!-- PLAYER VIEW -->
       <div class="player-view" id="player-view">
-        <div class="video-card">
-          <div id="player"></div>
-          <div class="video-frame-glow"></div>
-          <div class="loading-overlay" id="loading">
-            <div class="spin-ring"></div>
+        <div class="video-glass-wrap">
+          <div id="yt-frame-target"></div>
+          <div class="video-shimmer"></div>
+          <div class="vid-loading" id="vid-loading">
+            <div class="spinner"></div>
           </div>
         </div>
-        <div class="np-card">
-          <div class="np-info">
-            <div class="np-label"><span class="np-live-dot"></span> Now Playing</div>
-            <div class="np-title" id="np-title">-</div>
-            <div class="np-channel" id="np-channel">-</div>
-          </div>
+        <div class="now-playing-info" id="np-info">
+          <div class="np-label">Now Playing</div>
+          <div class="np-title" id="np-title">--</div>
+          <div class="np-ch" id="np-ch">--</div>
         </div>
       </div>
-
     </div>
 
     <!-- CONTROLS -->
-    <div class="controls-bar">
+    <div class="controls-zone">
       <div class="progress-row">
-        <span class="time-lbl" id="time-cur">0:00</span>
-        <div class="progress-track" id="progress-track" onclick="seekTo(event)">
-          <div class="progress-fill" id="progress-fill"></div>
+        <span class="time" id="t-cur">0:00</span>
+        <div class="prog-track" id="prog-track" onclick="seekTo(event)">
+          <div class="prog-fill" id="prog-fill"></div>
         </div>
-        <span class="time-lbl" id="time-dur">0:00</span>
+        <span class="time" id="t-dur">0:00</span>
       </div>
-      <div class="controls-grid">
-        <div class="ctrl-left">
-          <button class="ic-btn" id="btn-shuffle" onclick="toggleShuffle()" title="Acak">
-            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/>
-              <polyline points="21 16 21 21 16 21"/><line x1="4" y1="4" x2="9" y2="9"/>
+      <div class="ctrl-row">
+        <!-- LEFT -->
+        <div class="ctrl-group">
+          <button class="c-btn" id="btn-shuf" onclick="toggleShuffle()" title="Acak">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="16 3 21 3 21 8"/>
+              <line x1="4" y1="20" x2="21" y2="3"/>
+              <polyline points="21 16 21 21 16 21"/>
+              <line x1="4" y1="4" x2="9" y2="9"/>
             </svg>
           </button>
-          <button class="ic-btn" id="btn-repeat" onclick="toggleRepeat()" title="Ulang">
-            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <button class="c-btn" id="btn-rep" onclick="toggleRepeat()" title="Ulangi">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <polyline points="17 1 21 5 17 9"/>
               <path d="M3 11V9a4 4 0 0 1 4-4h14"/>
               <polyline points="7 23 3 19 7 15"/>
@@ -865,38 +775,46 @@ svg { display:block; }
             </svg>
           </button>
         </div>
-        <div class="ctrl-mid">
-          <button class="ic-btn" onclick="prevTrack()">
+        <!-- CENTER -->
+        <div class="ctrl-group">
+          <button class="c-btn" onclick="prevTrack()" title="Sebelumnya" style="width:44px;height:44px">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
               <polygon points="19 20 9 12 19 4 19 20"/>
-              <line x1="5" y1="19" x2="5" y2="5" stroke="currentColor" stroke-width="2"/>
+              <rect x="5" y="4" width="3" height="16" rx="1"/>
             </svg>
           </button>
-          <button class="btn-play" id="btn-play" onclick="togglePlay()">
-            <svg id="icon-play" width="22" height="22" viewBox="0 0 24 24" fill="currentColor">
+          <button class="play-btn" id="btn-play" onclick="togglePlay()">
+            <svg id="ico-play" width="22" height="22" viewBox="0 0 24 24" fill="currentColor">
               <polygon points="5 3 19 12 5 21 5 3"/>
             </svg>
-            <svg id="icon-pause" style="display:none" width="22" height="22" viewBox="0 0 24 24" fill="currentColor">
-              <rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/>
+            <svg id="ico-pause" width="22" height="22" viewBox="0 0 24 24" fill="currentColor" style="display:none">
+              <rect x="6" y="4" width="4" height="16" rx="1"/>
+              <rect x="14" y="4" width="4" height="16" rx="1"/>
             </svg>
           </button>
-          <button class="ic-btn" onclick="nextTrack()">
+          <button class="c-btn" onclick="nextTrack()" title="Berikutnya" style="width:44px;height:44px">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
               <polygon points="5 4 15 12 5 20 5 4"/>
-              <line x1="19" y1="5" x2="19" y2="19" stroke="currentColor" stroke-width="2"/>
+              <rect x="16" y="4" width="3" height="16" rx="1"/>
             </svg>
           </button>
         </div>
-        <div class="ctrl-right">
-          <div class="vol-wrap">
-            <button class="ic-btn" onclick="toggleMute()" id="btn-mute">
-              <svg id="vol-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <!-- RIGHT -->
+        <div class="ctrl-group">
+          <div class="vol-group">
+            <button class="c-btn" id="btn-mute" onclick="toggleMute()" title="Mute">
+              <svg id="ico-vol" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
                 <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
                 <path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>
               </svg>
+              <svg id="ico-mute" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none">
+                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+                <line x1="23" y1="9" x2="17" y2="15"/>
+                <line x1="17" y1="9" x2="23" y2="15"/>
+              </svg>
             </button>
-            <input type="range" class="vol-slider" id="volume" min="0" max="100" value="80" oninput="setVolume(this.value)" />
+            <input type="range" class="vol-slider" id="vol-slider" min="0" max="100" value="80" oninput="setVolume(this.value)"/>
           </div>
         </div>
       </div>
@@ -904,265 +822,370 @@ svg { display:block; }
   </div>
 </div>
 
+<!-- API KEY MODAL -->
+<div class="modal-backdrop" id="modal-backdrop">
+  <div class="modal">
+    <div class="modal-icon">
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#a78bfa" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
+        <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+      </svg>
+    </div>
+    <div class="modal-title">YouTube Data API Key</div>
+    <div class="modal-desc">
+      Masukkan API Key dari
+      <a href="https://console.cloud.google.com" target="_blank" rel="noopener">Google Cloud Console</a>.
+      Aktifkan <strong>YouTube Data API v3</strong> lalu buat credentials berupa API Key.
+    </div>
+    <div class="modal-input-wrap">
+      <input
+        class="modal-input"
+        id="api-key-input"
+        type="password"
+        placeholder="AIzaSy..."
+        autocomplete="off"
+        spellcheck="false"
+      />
+      <button class="toggle-key" onclick="toggleKeyVis()" id="btn-eye" title="Tampilkan/sembunyikan">
+        <svg id="eye-open" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+          <circle cx="12" cy="12" r="3"/>
+        </svg>
+        <svg id="eye-closed" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none">
+          <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/>
+          <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/>
+          <line x1="1" y1="1" x2="23" y2="23"/>
+        </svg>
+      </button>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-confirm" onclick="saveApiKey()">Simpan & Aktifkan</button>
+      <button class="btn-cancel" id="btn-modal-cancel" onclick="closeModal()">Batal</button>
+    </div>
+    <div class="modal-note">
+      Kunci API disimpan hanya di sesi browser ini dan tidak dikirim ke server manapun.
+      Tanpa API Key, mode demo akan aktif dengan 7 lagu contoh.
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
 <div class="toast" id="toast"></div>
 
-<script src="https://www.youtube.com/iframe_api"></script>
+<!-- YOUTUBE IFRAME API — loaded last -->
 <script>
-// ── STATE ────────────────────────────────────────
-let ytPlayer        = null;
-let isPlayerReady   = false;
-let currentTrack    = -1;
-let playlist        = [];
-let isPlaying       = false;
-let isShuffle       = false;
-let isRepeat        = false;
-let isMuted         = false;
-let progressInterval= null;
-let API_KEY         = '';
+// ─── STATE ───────────────────────────────────────────────
+var API_KEY = '';
+var ytPlayer = null;
+var playerReady = false;
+var tracks = [];
+var curIdx = -1;
+var isPlaying = false;
+var isShuffle = false;
+var isRepeat = false;
+var isMuted = false;
+var progTimer = null;
 
-// ── API KEY MANAGEMENT ───────────────────────────
-function openApiModal() {
-  document.getElementById('modal-api-input').value = API_KEY;
-  document.getElementById('api-modal').classList.remove('hidden');
-}
-function saveApiKey() {
-  const val = document.getElementById('modal-api-input').value.trim();
-  API_KEY = val;
-  updateApiPill();
-  document.getElementById('api-modal').classList.add('hidden');
-  showToast(val ? 'API Key tersimpan' : 'Mode Demo aktif');
-}
-function skipApiKey() {
-  API_KEY = '';
-  updateApiPill();
-  document.getElementById('api-modal').classList.add('hidden');
-  showToast('Mode Demo aktif - playlist terbatas');
-}
-function updateApiPill() {
-  const dot   = document.getElementById('api-dot');
-  const label = document.getElementById('api-pill-label');
-  if (API_KEY) {
-    dot.className   = 'api-status-dot ok';
-    label.textContent = 'API: Aktif';
-  } else {
-    dot.className   = 'api-status-dot';
-    label.textContent = 'Atur API Key';
-  }
+// ─── YOUTUBE API ─────────────────────────────────────────
+function loadYTScript() {
+  if (window.YT && window.YT.Player) { onYouTubeIframeAPIReady(); return; }
+  var s = document.createElement('script');
+  s.src = 'https://www.youtube.com/iframe_api';
+  s.onerror = function() { toast('Gagal memuat YouTube API. Periksa koneksi internet.', 'err'); };
+  document.head.appendChild(s);
 }
 
-// ── YOUTUBE IFRAME API ───────────────────────────
 function onYouTubeIframeAPIReady() {
-  ytPlayer = new YT.Player('player', {
+  ytPlayer = new YT.Player('yt-frame-target', {
     height: '100%', width: '100%',
-    playerVars: { autoplay:0, controls:0, modestbranding:1, rel:0, showinfo:0, iv_load_policy:3, fs:0 },
+    playerVars: { autoplay: 0, controls: 0, modestbranding: 1, rel: 0, fs: 0, iv_load_policy: 3, playsinline: 1 },
     events: {
-      onReady:       () => { isPlayerReady = true; setVolume(80); },
-      onStateChange: onPlayerStateChange,
-      onError:       onPlayerError,
+      onReady: function() { playerReady = true; setVolume(80); },
+      onStateChange: function(e) {
+        var S = YT.PlayerState;
+        if (e.data === S.PLAYING) { setPlayState(true); hideLdr(); startProg(); }
+        else if (e.data === S.PAUSED) { setPlayState(false); stopProg(); }
+        else if (e.data === S.ENDED) { setPlayState(false); stopProg(); if (isRepeat) playTrack(curIdx); else nextTrack(); }
+        else if (e.data === S.BUFFERING) { showLdr(); }
+      },
+      onError: function(e) { hideLdr(); toast('Lagu tidak dapat diputar, melewati...'); setTimeout(nextTrack, 1200); }
     }
   });
 }
 
-function onPlayerStateChange(e) {
-  const S = YT.PlayerState;
-  if      (e.data === S.PLAYING)   { setPlaying(true);  hideLoading(); startProgress(); }
-  else if (e.data === S.PAUSED)    { setPlaying(false); stopProgress(); }
-  else if (e.data === S.ENDED)     { setPlaying(false); stopProgress(); isRepeat ? playTrack(currentTrack) : nextTrack(); }
-  else if (e.data === S.BUFFERING) { showLoading(); }
-}
-
-function onPlayerError() {
-  hideLoading();
-  showToast('Lagu tidak dapat diputar, mencoba berikutnya...');
-  setTimeout(() => nextTrack(), 1500);
-}
-
-// ── SEARCH ──────────────────────────────────────
-async function searchMusic() {
-  const q = document.getElementById('search-input').value.trim();
-  if (!q) { showToast('Masukkan nama lagu terlebih dahulu'); return; }
-  showToast('Mencari: ' + q + '...');
-
-  if (!API_KEY) { loadDemoPlaylist(); return; }
-
-  const url = `https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&videoCategoryId=10&maxResults=20&q=${encodeURIComponent(q + ' music')}&key=${API_KEY}`;
-  try {
-    const res  = await fetch(url);
-    const data = await res.json();
-    if (data.error) { showToast('API Error: ' + data.error.message); loadDemoPlaylist(); return; }
-    if (!data.items || !data.items.length) { showToast('Tidak ada hasil ditemukan'); return; }
-    playlist = data.items.map(item => ({
-      id:      item.id.videoId,
-      title:   item.snippet.title,
-      channel: item.snippet.channelTitle,
-      thumb:   item.snippet.thumbnails.default.url,
-    }));
-    renderPlaylist();
-    showToast(playlist.length + ' lagu ditemukan');
-  } catch {
-    showToast('Gagal terhubung. Muat demo playlist.');
-    loadDemoPlaylist();
+// ─── SEARCH ──────────────────────────────────────────────
+function doSearch() {
+  var q = document.getElementById('search-input').value.trim();
+  if (!q) { toast('Masukkan nama lagu atau artis!'); return; }
+  if (!API_KEY) {
+    toast('Set API Key dulu atau gunakan mode demo');
+    showDemoPlaylist(q); return;
   }
+  var btn = document.getElementById('btn-search');
+  btn.disabled = true; btn.textContent = '...';
+  showSearchingState();
+
+  var url = 'https://www.googleapis.com/youtube/v3/search'
+    + '?part=snippet&type=video&videoCategoryId=10&maxResults=20'
+    + '&q=' + encodeURIComponent(q + ' music')
+    + '&key=' + API_KEY;
+
+  fetch(url)
+    .then(function(r) {
+      if (!r.ok) return r.json().then(function(d) { throw new Error((d.error && d.error.message) || ('HTTP ' + r.status)); });
+      return r.json();
+    })
+    .then(function(data) {
+      btn.disabled = false; btn.textContent = 'Cari';
+      if (!data.items || data.items.length === 0) { toast('Tidak ada hasil ditemukan.'); renderEmpty('Tidak ada hasil'); return; }
+      tracks = data.items.map(function(it, i) {
+        return {
+          id: it.id.videoId,
+          title: it.snippet.title,
+          ch: it.snippet.channelTitle,
+          thumb: it.snippet.thumbnails.default ? it.snippet.thumbnails.default.url : ''
+        };
+      });
+      renderTracks();
+      toast('Ditemukan ' + tracks.length + ' lagu');
+    })
+    .catch(function(err) {
+      btn.disabled = false; btn.textContent = 'Cari';
+      toast('Error API: ' + err.message + '. Pakai mode demo.');
+      showDemoPlaylist(q);
+    });
 }
 
-function loadDemoPlaylist() {
-  playlist = [
-    { id:'dQw4w9WgXcQ', title:'Rick Astley - Never Gonna Give You Up', channel:'Rick Astley Official', thumb:'https://i.ytimg.com/vi/dQw4w9WgXcQ/default.jpg' },
-    { id:'kXYiU_JCYtU', title:'Linkin Park - Numb', channel:'Linkin Park', thumb:'https://i.ytimg.com/vi/kXYiU_JCYtU/default.jpg' },
-    { id:'fJ9rUzIMcZQ', title:'Queen - Bohemian Rhapsody', channel:'Queen Official', thumb:'https://i.ytimg.com/vi/fJ9rUzIMcZQ/default.jpg' },
-    { id:'1w7OgIMMRc4', title:'Guns N Roses - Sweet Child O Mine', channel:"Guns N' Roses", thumb:'https://i.ytimg.com/vi/1w7OgIMMRc4/default.jpg' },
-    { id:'CdqoNKCCt7A', title:'Adele - Someone Like You', channel:'Adele', thumb:'https://i.ytimg.com/vi/CdqoNKCCt7A/default.jpg' },
-    { id:'hT_nvWreIhg', title:'OneRepublic - Counting Stars', channel:'OneRepublic', thumb:'https://i.ytimg.com/vi/hT_nvWreIhg/default.jpg' },
-    { id:'JRfuAukYTKg', title:'Coldplay - The Scientist', channel:'Coldplay', thumb:'https://i.ytimg.com/vi/JRfuAukYTKg/default.jpg' },
+function showDemoPlaylist(q) {
+  tracks = [
+    { id: 'dQw4w9WgXcQ', title: 'Rick Astley - Never Gonna Give You Up', ch: 'Rick Astley', thumb: 'https://i.ytimg.com/vi/dQw4w9WgXcQ/default.jpg' },
+    { id: 'kXYiU_JCYtU', title: 'Linkin Park - Numb', ch: 'Linkin Park', thumb: 'https://i.ytimg.com/vi/kXYiU_JCYtU/default.jpg' },
+    { id: 'fJ9rUzIMcZQ', title: 'Bohemian Rhapsody', ch: 'Queen Official', thumb: 'https://i.ytimg.com/vi/fJ9rUzIMcZQ/default.jpg' },
+    { id: '1w7OgIMMRc4', title: 'Sweet Child O Mine', ch: "Guns N' Roses", thumb: 'https://i.ytimg.com/vi/1w7OgIMMRc4/default.jpg' },
+    { id: 'CdqoNKCCt7A', title: 'Someone Like You', ch: 'Adele', thumb: 'https://i.ytimg.com/vi/CdqoNKCCt7A/default.jpg' },
+    { id: 'JGwWNGJdvx8', title: 'Shape of You', ch: 'Ed Sheeran', thumb: 'https://i.ytimg.com/vi/JGwWNGJdvx8/default.jpg' },
+    { id: 'OPf0YbXqDm0', title: 'Mark Ronson - Uptown Funk ft. Bruno Mars', ch: 'Mark Ronson', thumb: 'https://i.ytimg.com/vi/OPf0YbXqDm0/default.jpg' }
   ];
-  renderPlaylist();
-  showToast('Demo playlist dimuat');
+  renderTracks();
+  toast('Mode demo aktif. Masukkan API Key untuk hasil nyata.');
 }
 
-function renderPlaylist() {
-  const el = document.getElementById('playlist');
-  document.getElementById('track-count').textContent = playlist.length;
-  if (!playlist.length) {
-    el.innerHTML = `<div class="empty-state"><div class="empty-visual"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="rgba(167,139,250,0.4)" stroke-width="1.5"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></div><p>Tidak ada hasil</p></div>`;
-    return;
-  }
-  el.innerHTML = playlist.map((t, i) => `
-    <div class="track-item ${i === currentTrack ? 'active' : ''}" onclick="playTrack(${i})" id="track-${i}">
-      <div class="track-thumb-wrap">
-        <img class="track-thumb" src="${t.thumb}" alt="" onerror="this.style.opacity='0'" />
-        <div class="wave-icon">
-          <div class="wave-bar"></div><div class="wave-bar"></div><div class="wave-bar"></div><div class="wave-bar"></div>
-        </div>
-      </div>
-      <div class="track-info">
-        <div class="track-title">${esc(t.title)}</div>
-        <div class="track-channel">${esc(t.channel)}</div>
-      </div>
-      <div class="track-idx">${i + 1}</div>
-    </div>
-  `).join('');
+function showSearchingState() {
+  var el = document.getElementById('track-list');
+  el.innerHTML = '<div class="empty-wrap"><div class="empty-icon-wrap"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg></div><div class="empty-title">Mencari...</div><div class="spinner-sm"></div></div>';
 }
 
-function esc(s) {
-  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+function renderEmpty(msg) {
+  document.getElementById('track-list').innerHTML = '<div class="empty-wrap"><div class="empty-title">' + esc(msg) + '</div></div>';
+  document.getElementById('track-badge').textContent = '0 lagu';
 }
 
-// ── PLAYBACK ─────────────────────────────────────
+function renderTracks() {
+  document.getElementById('track-badge').textContent = tracks.length + ' lagu';
+  var html = tracks.map(function(t, i) {
+    return '<div class="track-item' + (i === curIdx ? ' active' : '') + '" id="ti-' + i + '" onclick="playTrack(' + i + ')">'
+      + '<img class="track-thumb" src="' + esc(t.thumb) + '" alt="" onerror="this.style.background=\'#2a2a3a\'" loading="lazy"/>'
+      + '<div class="track-info">'
+      + '<div class="track-title">' + esc(t.title) + '</div>'
+      + '<div class="track-ch">' + esc(t.ch) + '</div>'
+      + '</div>'
+      + '<div class="track-idx">' + (i + 1) + '</div>'
+      + '<div class="wave-bars"><div class="wave-bar"></div><div class="wave-bar"></div><div class="wave-bar"></div></div>'
+      + '</div>';
+  }).join('');
+  document.getElementById('track-list').innerHTML = html;
+}
+
+// ─── PLAYBACK ─────────────────────────────────────────────
 function playTrack(idx) {
-  if (!isPlayerReady || idx < 0 || idx >= playlist.length) return;
-  currentTrack = idx;
-  const t = playlist[idx];
-  showLoading();
-  document.getElementById('idle-view').style.display  = 'none';
-  document.getElementById('player-view').style.display = 'flex';
+  if (!playerReady) { toast('Player belum siap, tunggu sebentar...'); return; }
+  if (idx < 0 || idx >= tracks.length) return;
+  curIdx = idx;
+  var t = tracks[idx];
+  showLdr();
+  document.getElementById('idle-view').style.display = 'none';
+  document.getElementById('player-view').style.display = 'block';
+  document.getElementById('idle-disc').classList.add('spin');
   ytPlayer.loadVideoById(t.id);
-  document.getElementById('np-title').textContent   = t.title;
-  document.getElementById('np-channel').textContent = t.channel;
-  renderPlaylist();
-  scrollToActive();
+  document.getElementById('np-title').textContent = t.title;
+  document.getElementById('np-ch').textContent = t.ch;
+  renderTracks();
+  scrollToTrack(idx);
 }
 
 function togglePlay() {
-  if (!isPlayerReady || currentTrack < 0) { if (playlist.length) playTrack(0); return; }
-  const s = ytPlayer.getPlayerState();
-  s === YT.PlayerState.PLAYING ? ytPlayer.pauseVideo() : ytPlayer.playVideo();
+  if (!playerReady) return;
+  if (curIdx < 0) { if (tracks.length > 0) playTrack(0); return; }
+  var s = ytPlayer.getPlayerState();
+  if (s === YT.PlayerState.PLAYING) ytPlayer.pauseVideo();
+  else ytPlayer.playVideo();
 }
 
 function prevTrack() {
-  if (!playlist.length) return;
-  playTrack(isShuffle ? randIdx() : (currentTrack - 1 + playlist.length) % playlist.length);
+  if (!tracks.length) return;
+  var idx = isShuffle ? randIdx() : (curIdx - 1 + tracks.length) % tracks.length;
+  playTrack(idx);
 }
+
 function nextTrack() {
-  if (!playlist.length) return;
-  playTrack(isShuffle ? randIdx() : (currentTrack + 1) % playlist.length);
+  if (!tracks.length) return;
+  var idx = isShuffle ? randIdx() : (curIdx + 1) % tracks.length;
+  playTrack(idx);
 }
+
 function randIdx() {
-  let n; do { n = Math.floor(Math.random() * playlist.length); } while (n === currentTrack && playlist.length > 1);
+  var n;
+  for (var i = 0; i < 10; i++) {
+    n = Math.floor(Math.random() * tracks.length);
+    if (n !== curIdx || tracks.length === 1) break;
+  }
   return n;
 }
 
 function toggleShuffle() {
   isShuffle = !isShuffle;
-  document.getElementById('btn-shuffle').classList.toggle('on', isShuffle);
-  showToast('Shuffle: ' + (isShuffle ? 'ON' : 'OFF'));
+  var b = document.getElementById('btn-shuf');
+  b.classList.toggle('lit', isShuffle);
+  toast(isShuffle ? 'Acak: ON' : 'Acak: OFF');
 }
+
 function toggleRepeat() {
   isRepeat = !isRepeat;
-  document.getElementById('btn-repeat').classList.toggle('on', isRepeat);
-  showToast('Repeat: ' + (isRepeat ? 'ON' : 'OFF'));
+  var b = document.getElementById('btn-rep');
+  b.classList.toggle('lit', isRepeat);
+  toast(isRepeat ? 'Ulangi: ON' : 'Ulangi: OFF');
 }
 
-function setPlaying(v) {
-  isPlaying = v;
-  document.getElementById('icon-play').style.display  = v ? 'none' : 'block';
-  document.getElementById('icon-pause').style.display = v ? 'block' : 'none';
+function setPlayState(state) {
+  isPlaying = state;
+  document.getElementById('ico-play').style.display = state ? 'none' : 'block';
+  document.getElementById('ico-pause').style.display = state ? 'block' : 'none';
+  var disc = document.getElementById('idle-disc');
+  if (state) disc.classList.add('spin'); else disc.classList.remove('spin');
 }
 
-// ── PROGRESS ─────────────────────────────────────
-function startProgress() {
-  stopProgress();
-  progressInterval = setInterval(updateProgress, 900);
+// ─── PROGRESS ─────────────────────────────────────────────
+function startProg() {
+  stopProg();
+  progTimer = setInterval(function() {
+    if (!playerReady || typeof ytPlayer.getDuration !== 'function') return;
+    var cur = ytPlayer.getCurrentTime() || 0;
+    var dur = ytPlayer.getDuration() || 0;
+    if (dur > 0) {
+      document.getElementById('prog-fill').style.width = (cur / dur * 100) + '%';
+      document.getElementById('t-cur').textContent = fmt(cur);
+      document.getElementById('t-dur').textContent = fmt(dur);
+    }
+  }, 900);
 }
-function stopProgress() {
-  if (progressInterval) { clearInterval(progressInterval); progressInterval = null; }
-}
-function updateProgress() {
-  if (!isPlayerReady || typeof ytPlayer.getDuration !== 'function') return;
-  const cur = ytPlayer.getCurrentTime() || 0;
-  const dur = ytPlayer.getDuration()    || 0;
-  if (dur > 0) {
-    document.getElementById('progress-fill').style.width = (cur / dur * 100) + '%';
-    document.getElementById('time-cur').textContent = fmt(cur);
-    document.getElementById('time-dur').textContent = fmt(dur);
-  }
-}
+function stopProg() { if (progTimer) { clearInterval(progTimer); progTimer = null; } }
+
 function seekTo(e) {
-  if (!isPlayerReady || typeof ytPlayer.getDuration !== 'function') return;
-  const rect = document.getElementById('progress-track').getBoundingClientRect();
-  ytPlayer.seekTo(((e.clientX - rect.left) / rect.width) * (ytPlayer.getDuration() || 0), true);
+  if (!playerReady || typeof ytPlayer.getDuration !== 'function') return;
+  var rect = document.getElementById('prog-track').getBoundingClientRect();
+  var pct = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+  ytPlayer.seekTo(pct * (ytPlayer.getDuration() || 0), true);
 }
+
 function fmt(s) {
   s = Math.floor(s);
-  return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+  return Math.floor(s / 60) + ':' + ('0' + (s % 60)).slice(-2);
 }
 
-// ── VOLUME ───────────────────────────────────────
+// ─── VOLUME ────────────────────────────────────────────────
 function setVolume(v) {
-  if (isPlayerReady) ytPlayer.setVolume(Number(v));
-  document.getElementById('volume').value = v;
+  if (playerReady) ytPlayer.setVolume(Number(v));
+  document.getElementById('vol-slider').value = v;
 }
 function toggleMute() {
-  if (!isPlayerReady) return;
+  if (!playerReady) return;
   isMuted = !isMuted;
-  isMuted ? ytPlayer.mute() : ytPlayer.unMute();
-  document.getElementById('btn-mute').classList.toggle('on', isMuted);
+  if (isMuted) ytPlayer.mute(); else ytPlayer.unMute();
+  document.getElementById('ico-vol').style.display = isMuted ? 'none' : 'block';
+  document.getElementById('ico-mute').style.display = isMuted ? 'block' : 'none';
 }
 
-// ── HELPERS ──────────────────────────────────────
-function showLoading()  { document.getElementById('loading').classList.add('active'); }
-function hideLoading()  { document.getElementById('loading').classList.remove('active'); }
-function scrollToActive() {
-  const el = document.getElementById('track-' + currentTrack);
-  if (el) el.scrollIntoView({ behavior:'smooth', block:'nearest' });
+// ─── UI HELPERS ───────────────────────────────────────────
+function showLdr() { document.getElementById('vid-loading').classList.add('show'); }
+function hideLdr() { document.getElementById('vid-loading').classList.remove('show'); }
+
+function scrollToTrack(i) {
+  var el = document.getElementById('ti-' + i);
+  if (el) el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 }
 
-let toastTmr = null;
-function showToast(msg) {
-  const t = document.getElementById('toast');
-  t.textContent = msg;
-  t.classList.add('show');
+var toastTmr = null;
+function toast(msg, type) {
+  var el = document.getElementById('toast');
+  el.textContent = msg;
+  el.style.borderLeftColor = (type === 'err') ? 'var(--red)' : 'var(--accent)';
+  el.classList.add('show');
   if (toastTmr) clearTimeout(toastTmr);
-  toastTmr = setTimeout(() => t.classList.remove('show'), 2800);
+  toastTmr = setTimeout(function() { el.classList.remove('show'); }, 3000);
 }
 
-// ── EVENTS ───────────────────────────────────────
-document.getElementById('search-input').addEventListener('keydown', e => { if (e.key === 'Enter') searchMusic(); });
-document.getElementById('modal-api-input').addEventListener('keydown', e => { if (e.key === 'Enter') saveApiKey(); });
+function esc(s) {
+  return String(s)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
 
-// Close modal on backdrop click
-document.getElementById('api-modal').addEventListener('click', function(e) {
-  if (e.target === this) this.classList.add('hidden');
+// ─── API KEY MODAL ────────────────────────────────────────
+var firstOpen = true;
+function openModal(first) {
+  firstOpen = !!first;
+  var cancel = document.getElementById('btn-modal-cancel');
+  cancel.style.display = first ? 'none' : 'block';
+  var inp = document.getElementById('api-key-input');
+  inp.value = API_KEY || '';
+  document.getElementById('modal-backdrop').classList.add('show');
+  setTimeout(function() { inp.focus(); }, 200);
+}
+function closeModal() {
+  document.getElementById('modal-backdrop').classList.remove('show');
+}
+function saveApiKey() {
+  var val = document.getElementById('api-key-input').value.trim();
+  API_KEY = val;
+  updateApiStatus();
+  closeModal();
+  if (val) toast('API Key tersimpan! Silakan cari musik.');
+  else toast('Mode demo aktif — tanpa API Key.');
+}
+function updateApiStatus() {
+  var dot = document.getElementById('status-dot');
+  var lbl = document.getElementById('api-btn-label');
+  if (API_KEY) {
+    dot.classList.add('active');
+    lbl.textContent = 'API: ***' + API_KEY.slice(-4);
+  } else {
+    dot.classList.remove('active');
+    lbl.textContent = 'SET API KEY';
+  }
+}
+function toggleKeyVis() {
+  var inp = document.getElementById('api-key-input');
+  var isPass = inp.type === 'password';
+  inp.type = isPass ? 'text' : 'password';
+  document.getElementById('eye-open').style.display = isPass ? 'none' : 'block';
+  document.getElementById('eye-closed').style.display = isPass ? 'block' : 'none';
+}
+
+// close modal on backdrop click
+document.getElementById('modal-backdrop').addEventListener('click', function(e) {
+  if (e.target === this && !firstOpen) closeModal();
+});
+// enter in modal
+document.getElementById('api-key-input').addEventListener('keydown', function(e) {
+  if (e.key === 'Enter') saveApiKey();
+});
+
+// ─── INIT ─────────────────────────────────────────────────
+window.addEventListener('load', function() {
+  loadYTScript();
+  setTimeout(function() { openModal(true); }, 400);
 });
 </script>
+
 </body>
 </html>
